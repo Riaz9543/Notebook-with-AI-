@@ -247,8 +247,7 @@
       .note-meta{margin-top:.55rem;padding-top:.4rem}
       .note-date{font-size:.6rem}
       .detail-panel{max-height:92vh;border-radius:10px 10px 0 0}
-      .detail-body{padding:.7rem 1rem 1rem}
-      .detail-title{font-size:1.2rem}
+      .detail-body{padding:.7rem 1rem 1rem}      .detail-title{font-size:1.2rem}
       .detail-top{padding:.6rem 1rem 0}
       .detail-footer{padding:.65rem 1rem .85rem}
       .ai-chips{gap:.3rem}
@@ -365,7 +364,7 @@
       <div id="detail-ai-suggestion-section" style="display:none;margin-top:1.1rem;">
         <div style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;">✨ AI Suggestions</div>
         <div id="detail-ai-suggestion-content" style="background:var(--paper2);border:1px solid var(--border);border-radius:8px;padding:.85rem;font-size:.86rem;line-height:1.75;color:var(--ink);white-space:pre-wrap;"></div>
-        <button id="regenerate-suggestions-btn" class="btn btn-outline btn-regenerate" onclick="regenerateCurrentNoteSuggestions()">⟳ Regenerate</button>
+
       </div>
     </div>
     <div class="detail-footer">
@@ -482,6 +481,7 @@ Safety:
   let editingNoteId = null;
   let detailNoteId = null;
   let notesListener = null;
+  const suggestionRequests = new Map();
 
   const googleProvider = new GoogleAuthProvider();
 
@@ -496,9 +496,7 @@ Safety:
   async function generateAIText(prompt) {
     if (!appCheckConfigured) {
       throw new Error("AI security setup is incomplete. Add your reCAPTCHA Enterprise site key to APP_CHECK_SITE_KEY and register the same key in Firebase App Check.");
-    }
-    const result = await aiModel.generateContent(prompt);
-    const text = result.response.text();
+    }    const result = await aiModel.generateContent(prompt);    const text = result.response.text();
     if (!text || !text.trim()) throw new Error("Gemini returned an empty response. Please try again.");
     return text;
   }
@@ -554,6 +552,14 @@ Safety:
       const d = snap.val() || {};
       allNotes = Object.entries(d).map(([id,n]) => ({id, ...n})).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
       filterNotes();
+      // Reflect the persisted response in an already-open note.
+      if (detailNoteId) {
+        const openNote = allNotes.find(n => n.id === detailNoteId);
+        const saved = openNote?.aiSuggestions;
+        if (typeof saved === 'string' && saved.trim()) {
+          document.getElementById('detail-ai-suggestion-content').textContent = saved;
+        }
+      }
     }, err => { console.error(err); showToast('Could not load notes'); });
   }
 
@@ -599,14 +605,32 @@ Safety:
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
 
   async function generateAndStoreSuggestions(noteId, title, description) {
-    try {
+    if (!currentUser) throw new Error('Please sign in again.');
+
+    // A saved response always wins: never spend another AI request for it.
+    const savedNote = allNotes.find(n => n.id === noteId);
+    if (typeof savedNote?.aiSuggestions === 'string' && savedNote.aiSuggestions.trim()) {
+      return savedNote.aiSuggestions;
+    }
+
+    // Prevent duplicate requests from the save flow and the detail view.
+    if (suggestionRequests.has(noteId)) return suggestionRequests.get(noteId);
+
+    const request = (async () => {
       const prompt = `Note Title: ${title}\nNote Content: ${description || '(empty)'}\n\nGive 3 to 5 specific, actionable tips to improve or expand this idea. Use numbered points. Write in plain text only, no bold or markdown.`;
       const suggestions = await generateAIText(prompt);
+      // Save to Firebase before treating the response as available in the UI.
       await update(ref(db, `notes/${currentUser.uid}/${noteId}`), { aiSuggestions: suggestions });
+      const cached = allNotes.find(n => n.id === noteId);
+      if (cached) cached.aiSuggestions = suggestions;
       return suggestions;
-    } catch (e) {
-      console.error("AI suggestion generation failed", e);
-      return "AI error: " + (e?.message || "Unknown error");
+    })();
+
+    suggestionRequests.set(noteId, request);
+    try {
+      return await request;
+    } finally {
+      suggestionRequests.delete(noteId);
     }
   }
 
@@ -633,42 +657,41 @@ Safety:
     btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note';
   };
 
-  window.openNoteDetail = async function(id) {
+  window.openNoteDetail = function(id) {
     const note = allNotes.find(n => n.id === id);
     if (!note) return;
     detailNoteId = id;
     document.getElementById('detail-date').textContent = note.createdAt ? new Date(note.createdAt).toLocaleDateString() : '';
-    document.getElementById('detail-title').textContent = note.title;
+    document.getElementById('detail-title').textContent = note.title || 'Untitled';
     document.getElementById('detail-desc').textContent = note.description || 'No description.';
     document.getElementById('detail-serial').textContent = note.serial ? `#${note.serial}` : '—';
     document.getElementById('detail-category').textContent = note.category || 'Uncategorized';
     document.getElementById('detail-ai-chips').innerHTML = AI_PROVIDERS.map(p =>
       `<button class="ai-chip" onclick="event.stopPropagation();sendToAI('${p.id}')">${p.name}</button>`
     ).join('');
-    
+
     const section = document.getElementById('detail-ai-suggestion-section');
     const contentDiv = document.getElementById('detail-ai-suggestion-content');
     section.style.display = 'block';
-    
-    if (note.aiSuggestions) {
-      contentDiv.textContent = note.aiSuggestions;
-    } else {
-      contentDiv.textContent = '✨ Generating suggestions...';
-      const newSuggestions = await generateAndStoreSuggestions(id, note.title, note.description || '');
-      contentDiv.textContent = newSuggestions;
-    }
     document.getElementById('detail-overlay').classList.add('open');
-  };
-  
-  window.regenerateCurrentNoteSuggestions = async function() {
-    if (!detailNoteId) return;
-    const note = allNotes.find(n => n.id === detailNoteId);
-    if (!note) return;
-    const contentDiv = document.getElementById('detail-ai-suggestion-content');
-    contentDiv.textContent = '✨ Regenerating...';
-    const newSuggestions = await generateAndStoreSuggestions(detailNoteId, note.title, note.description || '');
-    contentDiv.textContent = newSuggestions;
-    showToast('Suggestions updated');
+
+    // Render a persisted response immediately; refresh must not trigger AI again.
+    if (typeof note.aiSuggestions === 'string' && note.aiSuggestions.trim()) {
+      contentDiv.textContent = note.aiSuggestions;
+      return;
+    }
+
+    contentDiv.textContent = '✨ Generating AI response…';
+    generateAndStoreSuggestions(id, note.title || '', note.description || '')
+      .then(savedResponse => {
+        if (detailNoteId === id) contentDiv.textContent = savedResponse;
+      })
+      .catch(error => {
+        console.error('AI response could not be generated or saved:', error);
+        if (detailNoteId === id) {
+          contentDiv.textContent = 'AI response is temporarily unavailable. Your note is saved. Reopen this note when you are connected to try again.';
+        }
+      });
   };
 
   window.closeNoteDetail = () => {
@@ -747,8 +770,7 @@ Safety:
     const email = document.getElementById('register-email').value;
     const password = document.getElementById('register-password').value;
     const name = document.getElementById('register-name').value;
-    const errDiv = document.getElementById('register-error');
-    errDiv.classList.remove('visible');
+    const errDiv = document.getElementById('register-error');    errDiv.classList.remove('visible');
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(cred.user, { displayName: name || email.split('@')[0] });
@@ -785,8 +807,7 @@ Safety:
       await update(ref(db, `notes/${currentUser.uid}/${editingNoteId}`), updates);
       closeEditModal();
       showToast('Note updated');
-      const note = allNotes.find(n => n.id === editingNoteId);
-      if (note) generateAndStoreSuggestions(editingNoteId, newTitle, newDesc).catch(console.error);
+      // Keep the existing AI response when editing; do not regenerate it automatically.
     } catch(e) { document.getElementById('edit-error').textContent=e.message; document.getElementById('edit-error').classList.add('visible'); }
   };
   window.closeEditModal = () => {
