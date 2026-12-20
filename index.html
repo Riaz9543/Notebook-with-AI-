@@ -219,6 +219,13 @@
       display: flex; justify-content: space-between; align-items: center;
     }
     .chat-close { background: none; border: none; color: var(--paper); font-size: 1rem; cursor: pointer; }
+    .chat-header-actions { display:flex; align-items:center; gap:.35rem; }
+    .chat-tool-btn { border:1px solid rgba(255,255,255,.28); background:transparent; color:var(--paper); border-radius:6px; padding:.28rem .45rem; font-size:.68rem; cursor:pointer; }
+    .chat-history-panel { display:none; max-height:145px; overflow-y:auto; padding:.45rem; border-bottom:1px solid var(--border); background:var(--card); }
+    .chat-history-panel.open { display:block; }
+    .chat-history-item { width:100%; display:block; text-align:left; border:0; border-radius:6px; background:transparent; color:var(--ink); padding:.55rem .6rem; font-size:.76rem; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .chat-history-item:hover,.chat-history-item.active { background:var(--paper2); }
+    .chat-history-empty { color:var(--muted); font-size:.75rem; padding:.65rem; }
     .chat-messages { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.8rem; scroll-behavior: smooth; }
     .chat-bubble { padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.85rem; max-width: 85%; word-wrap: break-word; white-space: pre-wrap; direction: ltr; text-align: left; unicode-bidi: plaintext; }
     .ai-bubble { background: var(--paper2); color: var(--ink); align-self: flex-start; border-bottom-left-radius: 2px; }
@@ -397,10 +404,15 @@
 <div class="chat-widget" id="chat-widget">
   <div class="chat-header">
     <span>✨ AI Assistant</span>
-    <button class="chat-close" onclick="toggleChat()">&#10005;</button>
+    <div class="chat-header-actions">
+      <button class="chat-tool-btn" onclick="newChat()">+ New</button>
+      <button class="chat-tool-btn" onclick="toggleChatHistory()">History</button>
+      <button class="chat-close" onclick="toggleChat()">&#10005;</button>
+    </div>
   </div>
+  <div class="chat-history-panel" id="chat-history-panel"></div>
   <div class="chat-messages" id="chat-messages">
-    <div class="chat-bubble ai-bubble">Hi! I can analyze all your notes. How can I help you today?</div>
+    <div class="chat-bubble ai-bubble">Hi! I can analyze your notes. How can I help you today?</div>
   </div>
   <div class="chat-input-area">
     <input type="text" id="chat-input" placeholder="Ask about your notes..." onkeydown="if(event.key==='Enter') sendChat()" />
@@ -481,6 +493,9 @@ Safety:
   let editingNoteId = null;
   let detailNoteId = null;
   let notesListener = null;
+  let chatHistoryListener = null;
+  let allChatSessions = {};
+  let activeChatId = null;
   const suggestionRequests = new Map();
 
   const googleProvider = new GoogleAuthProvider();
@@ -521,9 +536,13 @@ Safety:
       currentUser = user;
       showApp(user);
       subscribeNotes(user.uid);
+      subscribeChatHistory(user.uid);
     } else {
       currentUser = null;
       if (notesListener) { notesListener(); notesListener = null; }
+      if (chatHistoryListener) { chatHistoryListener(); chatHistoryListener = null; }
+      allChatSessions = {};
+      activeChatId = null;
       allNotes = [];
       renderNotes([]);
       showAuth();
@@ -699,17 +718,89 @@ Safety:
     document.getElementById('detail-overlay').classList.remove('open');
   };
   
+  function subscribeChatHistory(uid) {
+    if (chatHistoryListener) chatHistoryListener();
+    chatHistoryListener = onValue(ref(db, `aiChats/${uid}`), snap => {
+      allChatSessions = snap.val() || {};
+      renderChatHistory();
+    }, error => {
+      console.error('Could not load AI chat history:', error);
+      showToast('Could not load chat history');
+    });
+  }
+
+  function renderChatHistory() {
+    const panel = document.getElementById('chat-history-panel');
+    if (!panel) return;
+    const sessions = Object.entries(allChatSessions).sort((a,b) =>
+      (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0)
+    );
+    panel.innerHTML = sessions.length ? sessions.map(([id, chat]) =>
+      `<button class="chat-history-item ${id === activeChatId ? 'active' : ''}" onclick="loadChat('${id}')">${esc(chat.title || 'Untitled conversation')}</button>`
+    ).join('') : '<div class="chat-history-empty">Your conversations will appear here.</div>';
+  }
+
+  function renderChatMessages(messages) {
+    const container = document.getElementById('chat-messages');
+    const entries = Object.values(messages || {}).sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
+    container.innerHTML = entries.length ? entries.map(item =>
+      `<div class="chat-bubble ${item.role === 'user' ? 'user-bubble' : 'ai-bubble'}">${esc(item.text || '')}</div>`
+    ).join('') : '<div class="chat-bubble ai-bubble">Hi! I can analyze your notes. How can I help you today?</div>';
+    container.scrollTop = container.scrollHeight;
+  }
+
+  window.toggleChatHistory = function() {
+    const panel = document.getElementById('chat-history-panel');
+    panel.classList.toggle('open');
+    renderChatHistory();
+  };
+
+  window.newChat = function() {
+    activeChatId = null;
+    document.getElementById('chat-history-panel').classList.remove('open');
+    renderChatMessages({});
+    renderChatHistory();
+    document.getElementById('chat-input').focus();
+  };
+
+  window.loadChat = function(chatId) {
+    const chat = allChatSessions[chatId];
+    if (!chat) return;
+    activeChatId = chatId;
+    document.getElementById('chat-history-panel').classList.remove('open');
+    renderChatMessages(chat.messages || {});
+    renderChatHistory();
+  };
+
+  async function saveChatMessage(role, message) {
+    if (!currentUser || !activeChatId) throw new Error('Chat is not ready to save.');
+    const messageRef = push(ref(db, `aiChats/${currentUser.uid}/${activeChatId}/messages`));
+    await set(messageRef, { role, text: message, createdAt: Date.now() });
+  }
+
   window.sendChat = async function() {
     const input = document.getElementById('chat-input');
     const msg = input.value.trim();
-    if (!msg) return;
+    if (!msg || !currentUser) return;
     const messagesContainer = document.getElementById('chat-messages');
-    messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble user-bubble">${esc(msg)}</div>`);
     input.value = '';
-    const loadingId = 'loading-' + Date.now();
-    messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble ai-bubble" id="${loadingId}">Thinking...</div>`);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
     try {
+      if (!activeChatId) {
+        const chatRef = push(ref(db, `aiChats/${currentUser.uid}`));
+        activeChatId = chatRef.key;
+        await set(chatRef, { title: msg.slice(0, 64), createdAt: Date.now(), updatedAt: Date.now(), messages: {} });
+      } else {
+        await update(ref(db, `aiChats/${currentUser.uid}/${activeChatId}`), { updatedAt: Date.now() });
+      }
+
+      await saveChatMessage('user', msg);
+      messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble user-bubble">${esc(msg)}</div>`);
+      const loadingId = 'loading-' + Date.now();
+      messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble ai-bubble" id="${loadingId}">Thinking...</div>`);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      renderChatHistory();
+
       let notesCtx = allNotes.length
         ? "User's notes for context:\n" + allNotes.map(n => `- ${n.title} (${n.category||'Uncategorized'}): ${n.description||''}`).join('\n')
         : "The user has no notes yet.";
@@ -719,12 +810,34 @@ Safety:
           notesCtx += `\n\nCurrently open note: "${currentNote.title}"\nIts AI suggestions: ${currentNote.aiSuggestions}`;
         }
       }
-      const answer = await generateAIText(`${notesCtx}\n\nUser question: ${msg}`);
-      document.getElementById(loadingId).innerText = answer;
-    } catch (e) { document.getElementById(loadingId).innerText = "Error: " + e.message; }
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+      try {
+        const answer = await generateAIText(`${notesCtx}\n\nUser question: ${msg}`);
+        const loading = document.getElementById(loadingId);
+        if (loading) loading.innerText = answer;
+        try {
+          await saveChatMessage('assistant', answer);
+        } catch (saveError) {
+          console.error('AI answer generated but could not be saved:', saveError);
+          showToast('AI replied, but chat history could not be saved.');
+        }
+      } catch (error) {
+        console.error('AI chat request failed:', error);
+        const errorText = 'AI response could not be loaded: ' + (error?.message || 'Please try again.');
+        try { await saveChatMessage('assistant', errorText); } catch (saveError) {
+          console.error('Could not save AI chat error:', saveError);
+        }
+        const loading = document.getElementById(loadingId);
+        if (loading) loading.innerText = errorText;
+      }
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    } catch (error) {
+      console.error('Could not save chat message:', error);
+      input.value = msg;
+      showToast('Could not save this message. Check your connection and try again.');
+    }
   };
-  
+
   window.toggleChat = function() {
     document.getElementById('chat-widget').classList.toggle('open');
     setTimeout(() => {
