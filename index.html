@@ -801,20 +801,26 @@ Safety:
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
       renderChatHistory();
 
-      try {
-        let notesCtx = allNotes.length
-          ? "User's notes for context:\\n" + allNotes.map(n => `- ${n.title} (${n.category||'Uncategorized'}): ${n.description||''}`).join('\\n')
-          : "The user has no notes yet.";
-        if (detailNoteId) {
-          const currentNote = allNotes.find(n => n.id === detailNoteId);
-          if (currentNote && currentNote.aiSuggestions) {
-            notesCtx += `\\n\\nCurrently open note: "${currentNote.title}"\\nIts AI suggestions: ${currentNote.aiSuggestions}`;
-          }
+      let notesCtx = allNotes.length
+        ? "User's notes for context:\n" + allNotes.map(n => `- ${n.title} (${n.category||'Uncategorized'}): ${n.description||''}`).join('\n')
+        : "The user has no notes yet.";
+      if (detailNoteId) {
+        const currentNote = allNotes.find(n => n.id === detailNoteId);
+        if (currentNote && currentNote.aiSuggestions) {
+          notesCtx += `\n\nCurrently open note: "${currentNote.title}"\nIts AI suggestions: ${currentNote.aiSuggestions}`;
         }
-        const answer = await generateAIText(`${notesCtx}\\n\\nUser question: ${msg}`);
-        await saveChatMessage('assistant', answer);
+      }
+
+      try {
+        const answer = await generateAIText(`${notesCtx}\n\nUser question: ${msg}`);
         const loading = document.getElementById(loadingId);
         if (loading) loading.innerText = answer;
+        try {
+          await saveChatMessage('assistant', answer);
+        } catch (saveError) {
+          console.error('AI answer generated but could not be saved:', saveError);
+          showToast('AI replied, but chat history could not be saved.');
+        }
       } catch (error) {
         console.error('AI chat request failed:', error);
         const errorText = 'AI response could not be loaded: ' + (error?.message || 'Please try again.');
