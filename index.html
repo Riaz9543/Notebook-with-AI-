@@ -210,8 +210,9 @@
     @media(max-width:768px){
       .app-main{grid-template-columns:1fr;padding:1rem .75rem 6rem;gap:1rem}
       .sidebar-panel{position:static}
-      .form-toggle{display:inline-flex}
-      .add-form{display:none}.sidebar-panel.open .add-form{display:block}
+      /* Keep the note editor visible on phones; there is no toggle button in the markup. */
+      .form-toggle{display:none}
+      .add-form{display:block}
       .topbar{padding-left:.75rem;padding-right:.75rem}
       .user-pill span{display:none}
       .notes-tools{flex-basis:100%;justify-content:stretch}
