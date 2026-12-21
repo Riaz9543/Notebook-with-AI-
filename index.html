@@ -504,11 +504,12 @@ Safety:
       currentUser = user;
       showApp(user);
       subscribeNotes(user.uid);
-      subscribeChatHistory(user.uid);
+      // Chat history is intentionally NOT loaded here.
+      // It is loaded lazily only when the user opens the History panel.
     } else {
       currentUser = null;
       if (notesListener) { notesListener(); notesListener = null; }
-      if (chatHistoryListener) { chatHistoryListener(); chatHistoryListener = null; }
+      detachChatHistory();
       allChatSessions = {};
       activeChatId = null;
       allNotes = [];
@@ -697,6 +698,20 @@ Safety:
     });
   }
 
+  // Attach the chat-history listener only when the user wants to see it.
+  function ensureChatHistoryLoaded() {
+    if (!currentUser || chatHistoryListener) return;
+    subscribeChatHistory(currentUser.uid);
+  }
+
+  // Detach the listener so history is not kept in memory / synced in the background.
+  function detachChatHistory() {
+    if (chatHistoryListener) {
+      chatHistoryListener();
+      chatHistoryListener = null;
+    }
+  }
+
   function renderChatHistory() {
     const panel = document.getElementById('chat-history-panel');
     if (!panel) return;
@@ -719,13 +734,19 @@ Safety:
 
   window.toggleChatHistory = function() {
     const panel = document.getElementById('chat-history-panel');
-    panel.classList.toggle('open');
-    renderChatHistory();
+    const isOpen = panel.classList.toggle('open');
+    if (isOpen) {
+      ensureChatHistoryLoaded();
+      renderChatHistory();
+    } else {
+      detachChatHistory();
+    }
   };
 
   window.newChat = function() {
     activeChatId = null;
     document.getElementById('chat-history-panel').classList.remove('open');
+    detachChatHistory();
     renderChatMessages({});
     renderChatHistory();
     document.getElementById('chat-input').focus();
@@ -736,6 +757,7 @@ Safety:
     if (!chat) return;
     activeChatId = chatId;
     document.getElementById('chat-history-panel').classList.remove('open');
+    detachChatHistory();
     renderChatMessages(chat.messages || {});
     renderChatHistory();
   };
@@ -807,12 +829,18 @@ Safety:
   };
 
   window.toggleChat = function() {
-    document.getElementById('chat-widget').classList.toggle('open');
-    setTimeout(() => {
-      const messagesContainer = document.getElementById('chat-messages');
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
-      document.getElementById('chat-input').focus();
-    }, 100);
+    const widget = document.getElementById('chat-widget');
+    const opened = widget.classList.toggle('open');
+    if (!opened) {
+      document.getElementById('chat-history-panel').classList.remove('open');
+      detachChatHistory();
+    } else {
+      setTimeout(() => {
+        const messagesContainer = document.getElementById('chat-messages');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        document.getElementById('chat-input').focus();
+      }, 100);
+    }
   };
   
   window.sendToAI = function(providerId) {
