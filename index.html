@@ -339,7 +339,7 @@
       <div id="detail-ai-suggestion-section" style="display:none;margin-top:1.1rem;">
         <div style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;">✨ AI Suggestions</div>
         <div id="detail-ai-suggestion-content" style="background:var(--paper2);border:1px solid var(--border);border-radius:8px;padding:.85rem;font-size:.86rem;line-height:1.75;color:var(--ink);white-space:pre-wrap;"></div>
-
+        <button class="btn btn-outline" id="regenerate-suggestions-btn" type="button" onclick="regenerateCurrentNoteSuggestions()" style="margin-top:.65rem;">↻ Regenerate response</button>
       </div>
     </div>
     <div class="detail-footer">
@@ -592,16 +592,12 @@ Safety:
   }
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
 
-  async function generateAndStoreSuggestions(noteId, title, description) {
+  async function generateAndStoreSuggestions(noteId, title, description, force = false) {
     if (!currentUser) throw new Error('Please sign in again.');
-
-    // A saved response always wins: never spend another AI request for it.
     const savedNote = allNotes.find(n => n.id === noteId);
-    if (typeof savedNote?.aiSuggestions === 'string' && savedNote.aiSuggestions.trim()) {
+    if (!force && typeof savedNote?.aiSuggestions === 'string' && savedNote.aiSuggestions.trim()) {
       return savedNote.aiSuggestions;
     }
-
-    // Prevent duplicate requests from the save flow and the detail view.
     if (suggestionRequests.has(noteId)) return suggestionRequests.get(noteId);
 
     const request = (async () => {
@@ -628,21 +624,30 @@ Safety:
     const category = document.getElementById('note-category').value;
     const err = document.getElementById('add-error');
     err.classList.remove('visible');
+    if (!currentUser) { err.textContent='Please sign in again.'; err.classList.add('visible'); return; }
     if (!title) { err.textContent='Title is required.'; err.classList.add('visible'); return; }
     const btn = document.getElementById('btn-add');
     btn.disabled=true; btn.textContent='Saving…';
     try {
+      // Persist the note before attempting optional serial numbering or AI generation.
       const newRef = push(ref(db,`notes/${currentUser.uid}`));
-      const serial = await getNextSerial(currentUser.uid);
-      await set(newRef, {title, description:desc, category, serial, createdAt:Date.now()});
-      generateAndStoreSuggestions(newRef.key, title, desc).catch(console.error);
+      await set(newRef, {title, description:desc, category, createdAt:Date.now()});
+      getNextSerial(currentUser.uid).then(async serial => {
+        if (serial != null) await update(ref(db,`notes/${currentUser.uid}/${newRef.key}`), {serial});
+      }).catch(error => console.warn('Optional note serial could not be assigned:', error));
+      generateAndStoreSuggestions(newRef.key, title, desc).catch(error => console.warn('Note saved; AI suggestions can be retried:', error));
       document.getElementById('note-title').value='';
       document.getElementById('note-desc').value='';
       document.getElementById('note-category').value='Uncategorized';
       showToast('Note saved ✓');
-    } catch(e) { err.textContent=e.message; err.classList.add('visible'); }
-    btn.disabled=false;
-    btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note';
+    } catch(e) {
+      console.error('Could not save note:', e);
+      err.textContent=e?.message || 'Could not save note. Check your connection and try again.';
+      err.classList.add('visible');
+    } finally {
+      btn.disabled=false;
+      btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note';
+    }
   };
 
   window.openNoteDetail = function(id) {
@@ -680,6 +685,28 @@ Safety:
           contentDiv.textContent = 'AI response is temporarily unavailable. Your note is saved. Reopen this note when you are connected to try again.';
         }
       });
+  };
+
+  window.regenerateCurrentNoteSuggestions = async function() {
+    if (!currentUser || !detailNoteId) return;
+    const noteId = detailNoteId;
+    const note = allNotes.find(n => n.id === noteId);
+    if (!note) return;
+    const button = document.getElementById('regenerate-suggestions-btn');
+    const content = document.getElementById('detail-ai-suggestion-content');
+    button.disabled = true;
+    button.textContent = 'Regenerating…';
+    content.textContent = '✨ Generating a fresh AI response…';
+    try {
+      const fresh = await generateAndStoreSuggestions(noteId, note.title || '', note.description || '', true);
+      if (detailNoteId === noteId) { content.textContent = fresh; showToast('AI response regenerated and saved ✓'); }
+    } catch (error) {
+      console.error('Could not regenerate AI response:', error);
+      if (detailNoteId === noteId) content.textContent = 'Regeneration failed: ' + (error?.message || 'Please try again.');
+    } finally {
+      button.disabled = false;
+      button.textContent = '↻ Regenerate response';
+    }
   };
 
   window.closeNoteDetail = () => {
@@ -774,58 +801,44 @@ Safety:
     if (!msg || !currentUser) return;
     const messagesContainer = document.getElementById('chat-messages');
     input.value = '';
-
+    messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble user-bubble">${esc(msg)}</div>`);
+    const loadingId = 'loading-' + Date.now();
+    messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble ai-bubble" id="${loadingId}">Thinking...</div>`);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
     try {
-      if (!activeChatId) {
-        const chatRef = push(ref(db, `aiChats/${currentUser.uid}`));
-        activeChatId = chatRef.key;
-        await set(chatRef, { title: msg.slice(0, 64), createdAt: Date.now(), updatedAt: Date.now(), messages: {} });
-      } else {
-        await update(ref(db, `aiChats/${currentUser.uid}/${activeChatId}`), { updatedAt: Date.now() });
-      }
-
-      await saveChatMessage('user', msg);
-      messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble user-bubble">${esc(msg)}</div>`);
-      const loadingId = 'loading-' + Date.now();
-      messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble ai-bubble" id="${loadingId}">Thinking...</div>`);
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
-      renderChatHistory();
-
-      let notesCtx = allNotes.length
+      const notesCtx = allNotes.length
         ? "User's notes for context:\n" + allNotes.map(n => `- ${n.title} (${n.category||'Uncategorized'}): ${n.description||''}`).join('\n')
         : "The user has no notes yet.";
-      if (detailNoteId) {
-        const currentNote = allNotes.find(n => n.id === detailNoteId);
-        if (currentNote && currentNote.aiSuggestions) {
-          notesCtx += `\n\nCurrently open note: "${currentNote.title}"\nIts AI suggestions: ${currentNote.aiSuggestions}`;
-        }
-      }
-
+      const currentNote = detailNoteId ? allNotes.find(n => n.id === detailNoteId) : null;
+      const context = currentNote
+        ? notesCtx + `\n\nCurrently open note: "${currentNote.title}"\nIts AI suggestions: ${currentNote.aiSuggestions || 'Not generated yet.'}`
+        : notesCtx;
+      // Answer first; chat-history database permissions must not block AI chat.
+      const answer = await generateAIText(`${context}\n\nUser question: ${msg}`);
+      const loading = document.getElementById(loadingId);
+      if (loading) loading.innerText = answer;
+      // Persist the conversation only after the answer is already visible.
       try {
-        const answer = await generateAIText(`${notesCtx}\n\nUser question: ${msg}`);
-        const loading = document.getElementById(loadingId);
-        if (loading) loading.innerText = answer;
-        try {
-          await saveChatMessage('assistant', answer);
-        } catch (saveError) {
-          console.error('AI answer generated but could not be saved:', saveError);
-          showToast('AI replied, but chat history could not be saved.');
+        if (!activeChatId) {
+          const chatRef = push(ref(db, `aiChats/${currentUser.uid}`));
+          activeChatId = chatRef.key;
+          await set(chatRef, {title:msg.slice(0,64),createdAt:Date.now(),updatedAt:Date.now(),messages:{}});
+        } else {
+          await update(ref(db, `aiChats/${currentUser.uid}/${activeChatId}`), {updatedAt:Date.now()});
         }
-      } catch (error) {
-        console.error('AI chat request failed:', error);
-        const errorText = 'AI response could not be loaded: ' + (error?.message || 'Please try again.');
-        try { await saveChatMessage('assistant', errorText); } catch (saveError) {
-          console.error('Could not save AI chat error:', saveError);
-        }
-        const loading = document.getElementById(loadingId);
-        if (loading) loading.innerText = errorText;
+        await saveChatMessage('user', msg);
+        await saveChatMessage('assistant', answer);
+        renderChatHistory();
+      } catch (saveError) {
+        console.error('AI answered, but chat history could not be saved:', saveError);
+        showToast('AI replied, but history could not be saved. Check database rules.');
       }
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
     } catch (error) {
-      console.error('Could not save chat message:', error);
-      input.value = msg;
-      showToast('Could not save this message. Check your connection and try again.');
+      console.error('AI chat request failed:', error);
+      const loading = document.getElementById(loadingId);
+      if (loading) loading.innerText = 'AI response could not be loaded: ' + (error?.message || 'Please try again.');
     }
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
   };
 
   window.toggleChat = function() {
