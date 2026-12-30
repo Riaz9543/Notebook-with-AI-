@@ -11,13 +11,13 @@
 
   <url>
     <loc>https://notebook-with-ai.vercel.app/</loc>
-    <lastmod>2026-03-31</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://notebook-with-ai.vercel.app/og-image.png</image:loc>
-      <image:title>Notebook — Your AI-Powered Personal Library</image:title>
-      <image:caption>Capture ideas, organize notes by category, and get AI-powered suggestions.</image:caption>
+      <image:loc>https://notebook-with-ai.vercel.app/favicon.png</image:loc>
+      <image:title>Notebook — Public Notes &amp; Thought Sharing Platform</image:title>
+      <image:caption>Write private personal notes and share public thoughts, ideas, and reflections with everyone.</image:caption>
     </image:image>
   </url>
 
