@@ -235,6 +235,10 @@
     .note-badge.public-badge{background:var(--public-bg);color:var(--public);border:1px solid var(--public-b)}
     .note-badge.author-badge{background:transparent;border:1px solid var(--border);color:var(--muted)}
     .note-date{font-size:.75rem;color:var(--muted);margin-left:auto}
+    .note-page-link{display:inline-flex;align-items:center;gap:.15rem;font-size:.72rem;font-weight:500;color:var(--public);text-decoration:none;padding:.12rem .45rem;border-radius:12px;border:1px solid var(--public-b);background:var(--public-bg);transition:filter .15s}
+    .note-page-link:hover{filter:brightness(.95)}
+    .share-row{display:flex;gap:.45rem;margin-bottom:.8rem;flex-wrap:wrap}
+    .share-row .btn{flex:1;min-width:95px;padding:.48rem .65rem;font-size:.82rem;text-decoration:none}
     .empty-state{grid-column:1/-1;text-align:center;padding:2.75rem 1.25rem;color:var(--muted);background:var(--card);border:1px dashed var(--border);border-radius:10px}
     .empty-state-icon{font-size:2rem;margin-bottom:.5rem;opacity:.55}
     .empty-state h3{font-size:1.1rem;color:var(--ink);margin-bottom:.3rem}
@@ -482,6 +486,20 @@
       var h=document.getElementById('app-public-host');
       if(s&&h){s.classList.remove('in-auth');h.appendChild(s);}
     }
+    try{
+      if(new URLSearchParams(location.search).get('tab')==='public'){
+        if(signedIn){
+          var am=document.getElementById('app-main');if(am)am.classList.add('showing-public');
+          var mt=document.getElementById('tab-my-notes');if(mt){mt.classList.remove('active');mt.setAttribute('aria-selected','false');}
+          var pt=document.getElementById('tab-public-notes');if(pt){pt.classList.add('active');pt.setAttribute('aria-selected','true');}
+        } else {
+          var ac=document.getElementById('auth-card-wrap');if(ac)ac.classList.add('hidden');
+          var ap=document.getElementById('auth-public-host');if(ap)ap.classList.add('active');
+          var st=document.getElementById('auth-tab-signin');if(st){st.classList.remove('active');st.setAttribute('aria-selected','false');}
+          var gpt=document.getElementById('auth-tab-public');if(gpt){gpt.classList.add('active');gpt.setAttribute('aria-selected','true');}
+        }
+      }
+    }catch(e){}
     window._nbLoadTimer=setTimeout(function(){
       if(window._nbFirebaseReady)return;
       var pg=document.getElementById('public-notes-grid');
@@ -520,6 +538,11 @@
       <div class="detail-desc" id="detail-desc"></div>
     </div>
     <div class="detail-footer">
+      <div class="share-row" id="detail-share-row" style="display:none">
+        <button class="btn btn-public" type="button" id="detail-btn-copy-link">Copy Link</button>
+        <button class="btn btn-outline" type="button" id="detail-btn-share">Share</button>
+        <a class="btn btn-outline" id="detail-open-page" href="/">Open Page ↗</a>
+      </div>
       <div class="ai-section-label">Discuss with AI</div>
       <div class="ai-chips" id="detail-ai-chips"></div>
       <div class="detail-actions" id="detail-owner-actions">
@@ -741,6 +764,9 @@
     document.getElementById('auth-view').classList.remove('active');
     document.getElementById('app-view').classList.add('active');
     mountPublicSection(true);
+    try {
+      if (new URLSearchParams(location.search).get('tab') === 'public') switchMainTab('public');
+    } catch (e) {}
     const dn = getAuthorName(user);
     document.getElementById('user-email-display').textContent = dn;
     const av = document.getElementById('user-avatar');
@@ -869,6 +895,7 @@
           <span class="note-badge public-badge">Public</span>
           <span class="note-badge">${esc(formatCategoryLabel(n.category))}</span>
           <span class="note-badge author-badge">By ${esc(authorLabel)}</span>
+          <a class="note-page-link" href="/note/${encodeURIComponent(n.id)}" onclick="event.stopPropagation()">Read ↗</a>
           <span class="note-date">${date}</span>
         </div>
       </div>`;
@@ -983,11 +1010,16 @@
     }
 
     const authorEl = document.getElementById('detail-author');
+    const shareRow = document.getElementById('detail-share-row');
+    const openPageLink = document.getElementById('detail-open-page');
     if (merged.isPublic) {
       authorEl.textContent = owner ? 'By You' : `By ${merged.authorName || 'Anonymous'}`;
       authorEl.style.display = '';
+      if (shareRow) shareRow.style.display = 'flex';
+      if (openPageLink) openPageLink.href = `/note/${encodeURIComponent(merged.id)}`;
     } else {
       authorEl.style.display = 'none';
+      if (shareRow) shareRow.style.display = 'none';
     }
 
     const ownerActions = document.getElementById('detail-owner-actions');
@@ -1142,6 +1174,54 @@
       showToast('Account created!');
     } catch (e) {
       setError('register-error', e.message);
+    }
+  };
+
+  function getNoteShareUrl(noteId) {
+    return `${window.location.origin}/note/${encodeURIComponent(noteId)}`;
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Public note link copied ✓');
+        return true;
+      } catch (e) {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast(ok ? 'Public note link copied ✓' : 'Could not copy link');
+    return ok;
+  }
+
+  document.getElementById('detail-btn-copy-link').onclick = () => {
+    const note = findDetailNote();
+    if (!note || !note.isPublic) return;
+    copyText(getNoteShareUrl(note.id));
+  };
+
+  document.getElementById('detail-btn-share').onclick = () => {
+    const note = findDetailNote();
+    if (!note || !note.isPublic) return;
+    const url = getNoteShareUrl(note.id);
+    if (navigator.share) {
+      navigator.share({
+        title: note.title || 'Public Note',
+        text: (note.description || '').slice(0, 120),
+        url
+      }).catch(e => {
+        if (e?.name !== 'AbortError') copyText(url);
+      });
+    } else {
+      copyText(url);
     }
   };
 
