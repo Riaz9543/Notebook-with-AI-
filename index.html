@@ -75,11 +75,14 @@
     .i-sun{display:none}[data-theme="dark"] .i-sun{display:block}[data-theme="dark"] .i-moon{display:none}
     .auth-theme{position:fixed;top:max(1rem,env(safe-area-inset-top));right:1rem;z-index:50}
 
-    #auth-view{min-height:100vh;display:none;flex-direction:column;align-items:center;padding:max(2.5rem,env(safe-area-inset-top)) 1rem 4rem;position:relative;gap:2.5rem}
+    #auth-view{min-height:100vh;display:none;flex-direction:column;align-items:center;padding:max(2.25rem,env(safe-area-inset-top)) 1rem 4rem;position:relative;gap:1.25rem}
     #auth-view.active{display:flex}
-    .auth-container{width:100%;max-width:420px;margin-top:.5rem}
-    .auth-public-host{width:100%;max-width:1180px}
-    .auth-brand{text-align:center;margin-bottom:1.75rem}
+    .auth-container{width:100%;max-width:420px;margin-top:.25rem}
+    .auth-public-host{width:100%;max-width:1180px;display:none}
+    .auth-public-host.active{display:block}
+    .auth-card-wrap{width:100%;max-width:420px}
+    .auth-card-wrap.hidden{display:none}
+    .auth-brand{text-align:center;margin-bottom:1rem}
     .auth-brand h1{font-size:2.5rem;letter-spacing:-.02em;line-height:1}
     .auth-brand h1 em,.topbar-brand em{color:var(--accent);font-style:italic}
     .auth-brand p{margin-top:.5rem;color:var(--muted);font-size:.88rem}
@@ -134,7 +137,25 @@
     .btn-logout{background:none;border:1px solid var(--border);color:var(--muted);padding:.35rem .75rem;font-size:.82rem;border-radius:var(--radius);cursor:pointer;transition:all .15s}
     .btn-logout:hover{border-color:var(--accent);color:var(--accent)}
 
-    .app-main{max-width:1180px;margin:0 auto;padding:1.5rem 1rem 4rem;display:grid;grid-template-columns:300px 1fr;gap:1.75rem;align-items:start}
+    /* Primary view tabs (My Notes / Public Notes & Guest Sign In / Public Notes) */
+    .main-tabs-wrap{max-width:1180px;margin:0 auto;padding:.9rem 1rem 0}
+    .main-tabs{display:inline-flex;gap:.35rem;padding:.3rem;background:var(--paper2);border:1px solid var(--border);border-radius:10px;max-width:100%}
+    .main-tabs.auth-view-tabs{display:flex;width:100%;max-width:420px}
+    .main-tabs.auth-view-tabs .main-tab{flex:1}
+    .main-tab{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:0;background:transparent;color:var(--muted);padding:.5rem .95rem;border-radius:7px;font-size:.88rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
+    .main-tab:hover{color:var(--ink)}
+    .main-tab.active{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+    .main-tab.is-public-tab.active{color:var(--public)}
+    .tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 .4rem;border-radius:999px;font-size:.72rem;font-family:'DM Mono',monospace;background:var(--paper);color:var(--muted);border:1px solid var(--border)}
+    .main-tab.active .tab-count{background:var(--paper2);color:var(--ink)}
+    .main-tab.is-public-tab.active .tab-count{background:var(--public-bg);color:var(--public);border-color:var(--public-b)}
+
+    .app-main{max-width:1180px;margin:0 auto;padding:1.1rem 1rem 4rem;display:grid;grid-template-columns:300px 1fr;gap:1.75rem;align-items:start}
+    .app-main.showing-public{grid-template-columns:1fr}
+    .app-main.showing-public .sidebar-panel,
+    .app-main.showing-public #my-notes-panel{display:none}
+    #app-public-host{display:none}
+    .app-main.showing-public #app-public-host{display:block}
     .sidebar-panel{position:sticky;top:76px}
     .panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
     .panel-title{font-size:.88rem;font-weight:500;color:var(--muted)}
@@ -172,8 +193,8 @@
     .empty-state h3{font-size:1.1rem;color:var(--ink);margin-bottom:.3rem}
     .empty-state p{font-size:.88rem}
 
-    .public-notes-section{padding-top:1.75rem;border-top:1px solid var(--border)}
-    .public-notes-section.in-auth{padding-top:1.5rem}
+    .public-notes-section{padding-top:.25rem}
+    .public-notes-section.in-auth{padding-top:.25rem}
     .public-title-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
     .public-pill{display:inline-flex;align-items:center;gap:.25rem;background:var(--public-bg);color:var(--public);border:1px solid var(--public-b);border-radius:20px;padding:.1rem .55rem;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 
@@ -221,7 +242,10 @@
     #toast.show{opacity:1;transform:translateX(-50%)}
 
     @media(max-width:768px){
-      .app-main{grid-template-columns:1fr;padding:1rem .75rem 4rem;gap:1.25rem}
+      .main-tabs-wrap{padding:.75rem .75rem 0}
+      .main-tabs{display:flex;width:100%}
+      .main-tab{flex:1;padding:.5rem .6rem;font-size:.84rem}
+      .app-main{grid-template-columns:1fr;padding:.9rem .75rem 4rem;gap:1.15rem}
       .sidebar-panel{position:static}
       .topbar{padding-left:.75rem;padding-right:.75rem}
       .user-pill span{display:none}
@@ -252,6 +276,14 @@
       <h1>Note<em>book</em></h1>
       <p>// your personal &amp; public library</p>
     </div>
+  </div>
+
+  <div class="main-tabs auth-view-tabs" role="tablist" aria-label="Library view">
+    <button class="main-tab active" type="button" role="tab" id="auth-tab-signin" aria-selected="true" onclick="switchGuestTab('signin')">Sign In</button>
+    <button class="main-tab is-public-tab" type="button" role="tab" id="auth-tab-public" aria-selected="false" onclick="switchGuestTab('public')">Public Notes <span class="tab-count" id="auth-tab-public-count">…</span></button>
+  </div>
+
+  <div class="auth-card-wrap" id="auth-card-wrap">
     <div class="auth-card">
       <div class="auth-tabs">
         <button class="auth-tab active" type="button" onclick="switchTab('login')">Sign In</button>
@@ -312,7 +344,13 @@
       <button class="btn-logout" type="button" onclick="logout()">Sign out</button>
     </div>
   </nav>
-  <main class="app-main">
+  <div class="main-tabs-wrap">
+    <div class="main-tabs" role="tablist" aria-label="Notes sections">
+      <button class="main-tab active" type="button" role="tab" id="tab-my-notes" aria-selected="true" onclick="switchMainTab('mine')">My Notes <span class="tab-count" id="tab-my-count">…</span></button>
+      <button class="main-tab is-public-tab" type="button" role="tab" id="tab-public-notes" aria-selected="false" onclick="switchMainTab('public')">Public Notes <span class="tab-count" id="tab-public-count">…</span></button>
+    </div>
+  </div>
+  <main class="app-main" id="app-main">
     <aside class="sidebar-panel">
       <div class="panel-header"><span class="panel-title">New Entry</span></div>
       <div class="add-form">
@@ -343,7 +381,7 @@
       </div>
     </aside>
     <section class="notes-area">
-      <div>
+      <div id="my-notes-panel">
         <div class="notes-header">
           <div class="notes-heading-wrap">
             <h2 class="section-heading">My Notes</h2>
@@ -392,6 +430,7 @@
       var pc=document.getElementById('public-notes-count');
       if(pg&&pg.querySelector('.loading-inline')){
         if(pc)pc.textContent='Offline / slow';
+        ['tab-public-count','auth-tab-public-count'].forEach(function(id){var el=document.getElementById(id);if(el&&el.textContent==='…')el.textContent='!';});
         pg.innerHTML='<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>Taking longer than expected</h3><p>Could not reach Firebase right now. Check your internet connection or try refreshing.</p></div>';
       }
       var ng=document.getElementById('notes-grid');
@@ -593,6 +632,10 @@
     const grid = document.getElementById('public-notes-grid');
     const count = document.getElementById('public-notes-count');
     count.textContent = 'Unavailable';
+    ['tab-public-count', 'auth-tab-public-count'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '!';
+    });
     if (isPermissionDenied(err)) {
       grid.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔒</div><h3>Public notes need database rules</h3><p>Enable public read access on <code>publicNotes</code> in your Firebase Realtime Database rules.</p></div>`;
       if (!publicNotesErrorShown) {
@@ -699,6 +742,8 @@
     const grid = document.getElementById('notes-grid');
     const count = document.getElementById('notes-count');
     count.textContent = `${notes.length} ${notes.length === 1 ? 'entry' : 'entries'}`;
+    const myTabCount = document.getElementById('tab-my-count');
+    if (myTabCount) myTabCount.textContent = String(allNotes.length);
     if (!notes.length) {
       const hasSearch = (document.getElementById('search-input').value || '').trim().length > 0;
       grid.innerHTML = hasSearch
@@ -741,6 +786,11 @@
     const grid = document.getElementById('public-notes-grid');
     const count = document.getElementById('public-notes-count');
     count.textContent = `${notes.length} public ${notes.length === 1 ? 'entry' : 'entries'}`;
+    const pubCountText = String(publicNotes.length);
+    const tabPubCount = document.getElementById('tab-public-count');
+    const authTabPubCount = document.getElementById('auth-tab-public-count');
+    if (tabPubCount) tabPubCount.textContent = pubCountText;
+    if (authTabPubCount) authTabPubCount.textContent = pubCountText;
     if (!notes.length) {
       const hasSearch = (document.getElementById('public-search-input').value || '').trim().length > 0;
       grid.innerHTML = hasSearch
@@ -971,6 +1021,31 @@
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   };
+  window.switchMainTab = function(tab) {
+    const showPublic = tab === 'public';
+    document.getElementById('app-main').classList.toggle('showing-public', showPublic);
+    const myTab = document.getElementById('tab-my-notes');
+    const pubTab = document.getElementById('tab-public-notes');
+    myTab.classList.toggle('active', !showPublic);
+    myTab.setAttribute('aria-selected', String(!showPublic));
+    pubTab.classList.toggle('active', showPublic);
+    pubTab.setAttribute('aria-selected', String(showPublic));
+    if (showPublic && publicNotesLoaded) filterPublicNotes();
+  };
+
+  window.switchGuestTab = function(tab) {
+    const showPublic = tab === 'public';
+    document.getElementById('auth-card-wrap').classList.toggle('hidden', showPublic);
+    document.getElementById('auth-public-host').classList.toggle('active', showPublic);
+    const signInTab = document.getElementById('auth-tab-signin');
+    const pubTab = document.getElementById('auth-tab-public');
+    signInTab.classList.toggle('active', !showPublic);
+    signInTab.setAttribute('aria-selected', String(!showPublic));
+    pubTab.classList.toggle('active', showPublic);
+    pubTab.setAttribute('aria-selected', String(showPublic));
+    if (showPublic && publicNotesLoaded) filterPublicNotes();
+  };
+
   window.switchTab = tab => {
     document.querySelectorAll('.auth-tab').forEach((el, i) => el.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register')));
     document.getElementById('panel-login').classList.toggle('active', tab === 'login');
