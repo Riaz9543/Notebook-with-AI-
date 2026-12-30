@@ -13,30 +13,37 @@
   </script>
   <meta name="theme-color" content="#f6f3ed">
   <meta name="google-site-verification" content="6FWIkNY6CAIECQ5SzDJ1_dwAeKNkOWrO71oX2Q8GIJs" />
-  <title>Notebook with AI — Smart note taking with AI</title>
-  <meta name="description" content="Write, organize and analyze notes using AI. Fast, simple and powerful notebook with built-in AI tools.">
+  <title>Notebook — Personal & Public Notes</title>
+  <meta name="description" content="Write, organize, and optionally share public notes with everyone. Fast, simple, and clean notebook.">
   <link rel="canonical" href="https://notebook-with-ai.vercel.app/">
   <meta name="robots" content="index,follow">
-  <meta property="og:title" content="Notebook with AI — Smart note taking with AI">
-  <meta property="og:description" content="Write notes and get AI-powered summaries and suggestions.">
+  <meta property="og:title" content="Notebook — Personal & Public Notes">
+  <meta property="og:description" content="Write personal notes and share public notes with everyone.">
   <meta property="og:image" content="https://raw.githubusercontent.com/Riaz9543/Notebook-with-AI-/refs/heads/main/favicon.png">
   <meta property="og:url" content="https://notebook-with-ai.vercel.app/">
   <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Notebook with AI",
-  "url": "https://notebook-with-ai.vercel.app/",
-  "logo": "https://raw.githubusercontent.com/Riaz9543/Notebook-with-AI-/refs/heads/main/favicon.png"
-}
-</script>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Notebook",
+    "url": "https://notebook-with-ai.vercel.app/",
+    "logo": "https://raw.githubusercontent.com/Riaz9543/Notebook-with-AI-/refs/heads/main/favicon.png"
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.11.0/firebase-database.js">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f5f2ec' rx='20'/%3E%3Cpath fill='%23c0392b' d='M30,25 L70,25 L70,75 L30,75 Z M35,35 L65,35 L65,45 L35,45 Z M35,50 L65,50 L65,60 L35,60 Z M35,65 L55,65 L55,70 L35,70 Z'/%3E%3C/svg%3E">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     :root{
       --ink:#1c1a17;--paper:#f6f3ed;--paper2:#ece7de;--card:#fffdf9;
       --accent:#b8352a;--accent-h:#9c2a20;--on-accent:#fff;--accent2:#d9c49a;
+      --public:#1d6f52;--public-bg:#e8f5ef;--public-b:#9ed6c0;
       --muted:#6b645b;--border:#d9d3c8;--btn:#1c1a17;--btn-text:#f6f3ed;--btn-h:#38342e;
       --danger:#b42318;--danger-bg:#fef3f2;--danger-b:#fda29b;
       --bar:rgba(246,243,237,.88);--overlay:rgba(20,18,15,.5);
@@ -45,6 +52,7 @@
     [data-theme="dark"]{
       --ink:#ece8e0;--paper:#151412;--paper2:#262320;--card:#1d1b19;
       --accent:#e0675b;--accent-h:#ee8176;--on-accent:#1a0e0c;--accent2:#6b5a38;
+      --public:#62c8a3;--public-bg:#142821;--public-b:#275947;
       --muted:#a49d91;--border:#36332e;--btn:#ece8e0;--btn-text:#151412;--btn-h:#fff;
       --danger:#f97066;--danger-bg:#2c1715;--danger-b:#6b2a25;
       --bar:rgba(21,20,18,.88);--overlay:rgba(0,0,0,.66);
@@ -55,23 +63,22 @@
     :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     button{font-family:inherit}
 
-    #loading-screen{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;z-index:9999;transition:opacity .4s,visibility .4s}
-    #loading-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
-    .loader-text{font-family:'Playfair Display',serif;font-size:1.8rem}
-    .loader-text span{display:inline-block;animation:blink 1.2s ease-in-out infinite}
-    .loader-text span:nth-child(2){animation-delay:.2s}.loader-text span:nth-child(3){animation-delay:.4s}
-    @keyframes blink{0%,80%,100%{opacity:1}40%{opacity:.2}}
     .view{display:none}.view.active{display:block}
+    .loading-inline{grid-column:1/-1;text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.9rem;background:var(--card);border:1px dashed var(--border);border-radius:10px}
+    .loading-dots span{display:inline-block;animation:blink 1.2s ease-in-out infinite}
+    .loading-dots span:nth-child(2){animation-delay:.2s}.loading-dots span:nth-child(3){animation-delay:.4s}
+    @keyframes blink{0%,80%,100%{opacity:1}40%{opacity:.25}}
 
-    .theme-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:border-color .15s}
-    .theme-btn:hover{border-color:var(--muted)}
+    .theme-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:border-color .15s,background .15s}
+    .theme-btn:hover{border-color:var(--muted);background:var(--paper2)}
     .theme-btn svg{width:17px;height:17px}
     .i-sun{display:none}[data-theme="dark"] .i-sun{display:block}[data-theme="dark"] .i-moon{display:none}
-    .auth-theme{position:absolute;top:max(1rem,env(safe-area-inset-top));right:1rem}
+    .auth-theme{position:fixed;top:max(1rem,env(safe-area-inset-top));right:1rem;z-index:50}
 
-    #auth-view{min-height:100vh;display:none;align-items:center;justify-content:center;padding:1.25rem;position:relative}
+    #auth-view{min-height:100vh;display:none;flex-direction:column;align-items:center;padding:max(2.5rem,env(safe-area-inset-top)) 1rem 4rem;position:relative;gap:2.5rem}
     #auth-view.active{display:flex}
-    .auth-container{width:100%;max-width:420px}
+    .auth-container{width:100%;max-width:420px;margin-top:.5rem}
+    .auth-public-host{width:100%;max-width:1180px}
     .auth-brand{text-align:center;margin-bottom:1.75rem}
     .auth-brand h1{font-size:2.5rem;letter-spacing:-.02em;line-height:1}
     .auth-brand h1 em,.topbar-brand em{color:var(--accent);font-style:italic}
@@ -87,6 +94,19 @@
     textarea{min-height:140px;resize:vertical;line-height:1.6}
     input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
     input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+
+    /* Public toggle switch */
+    .visibility-toggle{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem .8rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--paper);cursor:pointer;margin-bottom:1rem;user-select:none;transition:border-color .15s,background .15s}
+    .visibility-toggle:hover{border-color:var(--muted)}
+    .visibility-toggle input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+    .visibility-toggle-text{display:flex;flex-direction:column;gap:.1rem}
+    .visibility-toggle-title{font-size:.86rem;font-weight:500;color:var(--ink)}
+    .visibility-toggle-sub{font-size:.74rem;color:var(--muted)}
+    .switch-track{position:relative;width:40px;height:22px;border-radius:999px;background:var(--border);flex-shrink:0;transition:background .2s}
+    .switch-track::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+    .visibility-toggle input:checked + .switch-track{background:var(--public)}
+    .visibility-toggle input:checked + .switch-track::after{transform:translateX(18px)}
+    .visibility-toggle input:focus-visible + .switch-track{outline:2px solid var(--accent);outline-offset:2px}
 
     .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.65rem 1.1rem;border-radius:var(--radius);font-size:.92rem;font-weight:500;cursor:pointer;border:1px solid transparent;transition:background .18s,border-color .18s,color .18s}
     .btn-primary{background:var(--btn);color:var(--btn-text);width:100%}
@@ -106,7 +126,7 @@
     #app-view{display:none;min-height:100vh}#app-view.active{display:block}
     .topbar{position:sticky;top:0;z-index:100;background:var(--bar);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:env(safe-area-inset-top) 1rem 0;min-height:56px;display:flex;align-items:center;justify-content:space-between}
     .topbar-brand{font-family:'Playfair Display',serif;font-size:1.3rem}
-    .topbar-right{display:flex;align-items:center;gap:.6rem}
+    .topbar-right{display:flex;align-items:center;gap:.55rem}
     .user-pill{display:flex;align-items:center;gap:.45rem;font-size:.85rem;color:var(--muted);max-width:200px}
     .user-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600;color:#1c1a17;overflow:hidden;flex-shrink:0}
@@ -114,18 +134,21 @@
     .btn-logout{background:none;border:1px solid var(--border);color:var(--muted);padding:.35rem .75rem;font-size:.82rem;border-radius:var(--radius);cursor:pointer;transition:all .15s}
     .btn-logout:hover{border-color:var(--accent);color:var(--accent)}
 
-    .app-main{max-width:1180px;margin:0 auto;padding:1.5rem 1rem 6rem;display:grid;grid-template-columns:300px 1fr;gap:1.75rem;align-items:start}
+    .app-main{max-width:1180px;margin:0 auto;padding:1.5rem 1rem 4rem;display:grid;grid-template-columns:300px 1fr;gap:1.75rem;align-items:start}
     .sidebar-panel{position:sticky;top:76px}
     .panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
     .panel-title{font-size:.88rem;font-weight:500;color:var(--muted)}
-    .form-toggle{display:none;padding:.4rem .8rem;font-size:.84rem}
     .add-form{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.15rem;box-shadow:var(--shadow)}
     .add-form h2{font-size:1.1rem;margin-bottom:.9rem}
     .btn-accent{background:var(--accent);color:var(--on-accent);width:100%}
     .btn-accent:hover{background:var(--accent-h)}
 
+    .notes-area{min-width:0;display:flex;flex-direction:column;gap:2.25rem}
+    .section-heading{font-family:'Playfair Display',serif;font-size:1.25rem;margin-bottom:.15rem}
+    .section-sub{font-size:.82rem;color:var(--muted)}
     .notes-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:.6rem;flex-wrap:wrap}
-    .notes-count{font-size:.85rem;color:var(--muted)}
+    .notes-heading-wrap{display:flex;flex-direction:column}
+    .notes-count{font-size:.8rem;color:var(--muted);font-family:'DM Mono',monospace}
     .notes-tools{display:flex;gap:.5rem;flex:1;justify-content:flex-end;min-width:0}
     .search-bar{position:relative;flex:1;max-width:260px;min-width:0}
     .search-bar input{padding-left:2rem;padding-top:.5rem;padding-bottom:.5rem;font-size:.9rem}
@@ -133,16 +156,26 @@
     .sort-select{width:auto;padding:.5rem .6rem;font-size:.85rem}
 
     .notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.9rem}
-    .note-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem;box-shadow:var(--shadow);cursor:pointer;transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column;min-width:0}
-    .note-card:hover{border-color:var(--accent);box-shadow:var(--shadow-lg)}
+    .note-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem;box-shadow:var(--shadow);cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;display:flex;flex-direction:column;min-width:0;animation:cardIn .26s ease both}
+    @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .note-card:hover{border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+    .note-card.is-public-card:hover{border-color:var(--public)}
     .note-title{font-family:'Playfair Display',serif;font-size:1.02rem;font-weight:700;margin-bottom:.35rem;line-height:1.3;word-break:break-word}
     .note-desc{font-size:.88rem;color:var(--muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;flex:1}
     .note-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin-top:.8rem;padding-top:.65rem;border-top:1px solid var(--border)}
-    .note-badge{display:inline-flex;align-items:center;background:var(--paper2);border-radius:20px;padding:.15rem .6rem;font-size:.72rem;font-weight:500}
+    .note-badge{display:inline-flex;align-items:center;gap:.2rem;background:var(--paper2);border-radius:20px;padding:.15rem .6rem;font-size:.72rem;font-weight:500}
+    .note-badge.public-badge{background:var(--public-bg);color:var(--public);border:1px solid var(--public-b)}
+    .note-badge.author-badge{background:transparent;border:1px solid var(--border);color:var(--muted)}
     .note-date{font-size:.75rem;color:var(--muted);margin-left:auto}
-    .empty-state{grid-column:1/-1;text-align:center;padding:3.5rem 1.5rem;color:var(--muted)}
-    .empty-state-icon{font-size:2.4rem;margin-bottom:.6rem;opacity:.4}
-    .empty-state h3{font-size:1.2rem;color:var(--ink);margin-bottom:.35rem}
+    .empty-state{grid-column:1/-1;text-align:center;padding:2.75rem 1.25rem;color:var(--muted);background:var(--card);border:1px dashed var(--border);border-radius:10px}
+    .empty-state-icon{font-size:2rem;margin-bottom:.5rem;opacity:.55}
+    .empty-state h3{font-size:1.1rem;color:var(--ink);margin-bottom:.3rem}
+    .empty-state p{font-size:.88rem}
+
+    .public-notes-section{padding-top:1.75rem;border-top:1px solid var(--border)}
+    .public-notes-section.in-auth{padding-top:1.5rem}
+    .public-title-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+    .public-pill{display:inline-flex;align-items:center;gap:.25rem;background:var(--public-bg);color:var(--public);border:1px solid var(--public-b);border-radius:20px;padding:.1rem .55rem;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 
     .detail-overlay{display:none;position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:200;align-items:flex-end;justify-content:center}
     .detail-overlay.open{display:flex}
@@ -155,22 +188,23 @@
     .detail-close:hover,.modal-close:hover{background:var(--paper2);color:var(--ink)}
     .detail-body{flex:1;overflow-y:auto;padding:.8rem 1.25rem 1.25rem;-webkit-overflow-scrolling:touch}
     .detail-title{font-size:1.5rem;font-weight:700;line-height:1.3;margin-bottom:.7rem;word-break:break-word}
+    .detail-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.7rem}
     .detail-divider{height:1px;background:var(--border);margin-bottom:1.1rem}
     .detail-desc{font-size:.95rem;line-height:1.75;white-space:pre-wrap;word-break:break-word}
-    .ai-box{background:var(--paper2);border:1px solid var(--border);border-radius:10px;padding:.9rem;font-size:.9rem;line-height:1.75;white-space:pre-wrap;word-break:break-word}
-    .ai-heading{font-size:.82rem;font-weight:500;color:var(--muted);margin:1.2rem 0 .5rem}
-    .retry-btn{margin-top:.7rem;padding:.4rem .85rem;font-size:.82rem}
     .detail-footer{flex-shrink:0;border-top:1px solid var(--border);padding:.85rem 1.25rem calc(1rem + env(safe-area-inset-bottom));background:var(--card)}
-    .ai-section-label{font-size:.82rem;color:var(--muted);margin-bottom:.5rem}
+    .ai-section-label{font-size:.8rem;color:var(--muted);margin-bottom:.45rem}
     .ai-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
     .ai-chip{padding:.35rem .75rem;border-radius:20px;border:1px solid var(--border);background:var(--paper);font-size:.8rem;font-weight:500;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
     .ai-chip:hover{border-color:var(--accent);background:var(--paper2)}
-    .detail-actions{display:flex;gap:.5rem}
-    .detail-actions .btn{flex:1}
+    .detail-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+    .detail-actions .btn{flex:1;min-width:105px;padding:.58rem .75rem;font-size:.85rem}
     .btn-outline{background:none;border-color:var(--border);color:var(--muted)}
     .btn-outline:hover{border-color:var(--muted);color:var(--ink)}
+    .btn-public{background:var(--public-bg);border-color:var(--public-b);color:var(--public)}
+    .btn-public:hover{filter:brightness(.96)}
     .btn-danger{background:none;border-color:var(--danger-b);color:var(--danger)}
     .btn-danger:hover{background:var(--danger-bg)}
+    .readonly-hint{font-size:.82rem;color:var(--muted);text-align:center;padding-top:.2rem}
 
     .modal-overlay{display:none;position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:250;align-items:center;justify-content:center;padding:.75rem}
     .modal-overlay.open{display:flex}
@@ -186,33 +220,9 @@
     #toast{position:fixed;bottom:calc(1.25rem + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--paper);padding:.65rem 1rem;border-radius:8px;font-size:.88rem;z-index:999;opacity:0;transition:all .25s;pointer-events:none;box-shadow:var(--shadow-lg);max-width:90vw;text-align:center}
     #toast.show{opacity:1;transform:translateX(-50%)}
 
-    .chat-fab{position:fixed;bottom:calc(1.25rem + env(safe-area-inset-bottom));right:1.25rem;width:52px;height:52px;border-radius:50%;background:var(--btn);color:var(--btn-text);border:none;font-size:1.4rem;cursor:pointer;z-index:300;box-shadow:var(--shadow-lg);display:none;align-items:center;justify-content:center;transition:transform .15s}
-    .chat-fab:active{transform:scale(.94)}
-    .chat-widget{position:fixed;bottom:calc(5rem + env(safe-area-inset-bottom));right:1.25rem;width:360px;max-width:calc(100vw - 2rem);height:min(500px,70vh);background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);display:none;flex-direction:column;z-index:300;overflow:hidden}
-    .chat-widget.open{display:flex}
-    .chat-header{background:var(--card);border-bottom:1px solid var(--border);padding:.7rem .9rem;font-weight:500;font-size:.92rem;display:flex;justify-content:space-between;align-items:center}
-    .chat-header-actions{display:flex;align-items:center;gap:.35rem}
-    .chat-tool-btn,.chat-close{border:1px solid var(--border);background:transparent;color:var(--ink);border-radius:6px;padding:.25rem .55rem;font-size:.78rem;cursor:pointer}
-    .chat-tool-btn:hover,.chat-close:hover{background:var(--paper2)}
-    .chat-history-panel{display:none;max-height:150px;overflow-y:auto;padding:.4rem;border-bottom:1px solid var(--border)}
-    .chat-history-panel.open{display:block}
-    .chat-history-item{width:100%;display:block;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--ink);padding:.5rem .6rem;font-size:.82rem;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .chat-history-item:hover,.chat-history-item.active{background:var(--paper2)}
-    .chat-history-empty{color:var(--muted);font-size:.82rem;padding:.6rem}
-    .chat-messages{flex:1;padding:1rem;overflow-y:auto;display:flex;flex-direction:column;gap:.7rem}
-    .chat-bubble{padding:.6rem .85rem;border-radius:12px;font-size:.9rem;line-height:1.55;max-width:88%;word-wrap:break-word;white-space:pre-wrap;unicode-bidi:plaintext;text-align:start}
-    .ai-bubble{background:var(--paper2);align-self:flex-start;border-bottom-left-radius:3px}
-    .user-bubble{background:var(--accent);color:var(--on-accent);align-self:flex-end;border-bottom-right-radius:3px}
-    .chat-input-area{padding:.7rem;border-top:1px solid var(--border);display:flex;gap:.5rem}
-    .chat-input-area input{flex:1;min-width:0;padding:.55rem .8rem}
-    .chat-input-area .btn{width:auto;padding:.5rem 1rem}
-
     @media(max-width:768px){
-      .app-main{grid-template-columns:1fr;padding:1rem .75rem 6rem;gap:1rem}
+      .app-main{grid-template-columns:1fr;padding:1rem .75rem 4rem;gap:1.25rem}
       .sidebar-panel{position:static}
-      /* Keep the note editor visible on phones; there is no toggle button in the markup. */
-      .form-toggle{display:none}
-      .add-form{display:block}
       .topbar{padding-left:.75rem;padding-right:.75rem}
       .user-pill span{display:none}
       .notes-tools{flex-basis:100%;justify-content:stretch}
@@ -226,45 +236,67 @@
       .detail-panel{border-radius:16px;max-height:84vh;animation:modalIn .22s ease}
       .detail-handle{display:none}
     }
-    @media(max-width:560px){
-      .chat-widget{left:.6rem;right:.6rem;width:auto;max-width:none}
-      .chat-fab{right:1rem}
-    }
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
 
-<div id="loading-screen"><div class="loader-text">Note<span>.</span><span>.</span><span>.</span>book</div></div>
+<div id="auth-view" class="view active">
+  <button class="theme-btn auth-theme" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">
+    <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
 
-<div id="auth-view" class="view">
   <div class="auth-container">
     <div class="auth-brand">
       <h1>Note<em>book</em></h1>
-      <p>// your personal library</p>
+      <p>// your personal &amp; public library</p>
     </div>
     <div class="auth-card">
       <div class="auth-tabs">
-        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
-        <button class="auth-tab" onclick="switchTab('register')">Register</button>
+        <button class="auth-tab active" type="button" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" type="button" onclick="switchTab('register')">Register</button>
       </div>
       <div class="auth-panel active" id="panel-login">
         <div class="error-msg" id="login-error"></div>
-        <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com" /></div>
-        <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••" /></div>
-        <div class="forgot-link"><button class="btn-link" onclick="forgotPassword()">Forgot password?</button></div>
-        <button class="btn btn-primary" id="btn-login" onclick="loginEmail()">Sign In</button>
+        <div class="form-group"><label for="login-email">Email</label><input type="email" id="login-email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label for="login-password">Password</label><input type="password" id="login-password" placeholder="••••••••" /></div>
+        <div class="forgot-link"><button class="btn-link" type="button" onclick="forgotPassword()">Forgot password?</button></div>
+        <button class="btn btn-primary" type="button" id="btn-login" onclick="loginEmail()">Sign In</button>
         <div class="divider">or continue with</div>
-        <button class="btn btn-social" onclick="loginGoogle()"><svg viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>Google</button>
+        <button class="btn btn-social" type="button" id="btn-google" onclick="loginGoogle()"><svg viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>Google</button>
       </div>
       <div class="auth-panel" id="panel-register">
         <div class="error-msg" id="register-error"></div>
-        <div class="form-group"><label>Display Name</label><input type="text" id="register-name" placeholder="Your name" /></div>
-        <div class="form-group"><label>Email</label><input type="email" id="register-email" placeholder="you@example.com" /></div>
-        <div class="form-group"><label>Password</label><input type="password" id="register-password" placeholder="Min 6 characters" /></div>
-        <button class="btn btn-primary" id="btn-register" onclick="registerEmail()">Create Account</button>
+        <div class="form-group"><label for="register-name">Display Name</label><input type="text" id="register-name" placeholder="Your name" /></div>
+        <div class="form-group"><label for="register-email">Email</label><input type="email" id="register-email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label for="register-password">Password</label><input type="password" id="register-password" placeholder="Min 6 characters" /></div>
+        <button class="btn btn-primary" type="button" id="btn-register" onclick="registerEmail()">Create Account</button>
       </div>
     </div>
+  </div>
+
+  <div class="auth-public-host" id="auth-public-host">
+    <section class="public-notes-section in-auth" id="public-notes-section">
+      <div class="notes-header">
+        <div class="notes-heading-wrap">
+          <div class="public-title-row">
+            <h2 class="section-heading">Public Notes</h2>
+            <span class="public-pill">Community</span>
+          </div>
+          <span class="notes-count" id="public-notes-count">Loading…</span>
+        </div>
+        <div class="notes-tools">
+          <div class="search-bar">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="public-search-input" placeholder="Search public notes..." oninput="filterPublicNotes()" aria-label="Search public notes" />
+          </div>
+        </div>
+      </div>
+      <div class="notes-grid" id="public-notes-grid">
+        <div class="loading-inline loading-dots">Loading public notes<span>.</span><span>.</span><span>.</span></div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -272,8 +304,12 @@
   <nav class="topbar">
     <div class="topbar-brand">Note<em>book</em></div>
     <div class="topbar-right">
+      <button class="theme-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
       <div class="user-pill"><div class="avatar" id="user-avatar">?</div><span id="user-email-display"></span></div>
-      <button class="btn-logout" onclick="logout()">Sign out</button>
+      <button class="btn-logout" type="button" onclick="logout()">Sign out</button>
     </div>
   </nav>
   <main class="app-main">
@@ -282,8 +318,8 @@
       <div class="add-form">
         <h2>Add a Note</h2>
         <div class="error-msg" id="add-error"></div>
-        <div class="form-group"><label>Title</label><input type="text" id="note-title" placeholder="Enter a title..." /></div>
-        <div class="form-group"><label>Category</label>
+        <div class="form-group"><label for="note-title">Title</label><input type="text" id="note-title" placeholder="Enter a title..." /></div>
+        <div class="form-group"><label for="note-category">Category</label>
           <select id="note-category">
             <option value="Uncategorized">Uncategorized</option>
             <option value="Work">Work</option>
@@ -294,110 +330,149 @@
             <option value="Other">Other</option>
           </select>
         </div>
-        <div class="form-group"><label>Description</label><textarea id="note-desc" placeholder="Write something..."></textarea></div>
-        <button class="btn btn-accent" id="btn-add" onclick="addNote()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note</button>
+        <div class="form-group"><label for="note-desc">Description</label><textarea id="note-desc" placeholder="Write something..."></textarea></div>
+        <label class="visibility-toggle" for="note-public">
+          <span class="visibility-toggle-text">
+            <span class="visibility-toggle-title">Make note public</span>
+            <span class="visibility-toggle-sub">Visible to everyone in Public Notes</span>
+          </span>
+          <input type="checkbox" id="note-public" />
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <button class="btn btn-accent" type="button" id="btn-add" onclick="addNote()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note</button>
       </div>
     </aside>
     <section class="notes-area">
-      <div class="notes-header">
-        <span class="notes-count" id="notes-count">0 entries</span>
-        <div style="display:flex; gap:0.5rem;">
-          <select id="sort-select" class="sort-select" onchange="filterNotes()">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="title_asc">Title A–Z</option>
-            <option value="title_desc">Title Z–A</option>
-            <option value="category_asc">Category A–Z</option>
-            <option value="serial_asc">Serial ↑</option>
-            <option value="serial_desc">Serial ↓</option>
-          </select>
-          <div class="search-bar">
-            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="search-input" placeholder="Search by title..." oninput="filterNotes()" />
+      <div>
+        <div class="notes-header">
+          <div class="notes-heading-wrap">
+            <h2 class="section-heading">My Notes</h2>
+            <span class="notes-count" id="notes-count">Loading…</span>
+          </div>
+          <div class="notes-tools">
+            <select id="sort-select" class="sort-select" onchange="filterNotes()" aria-label="Sort my notes">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="title_asc">Title A–Z</option>
+              <option value="title_desc">Title Z–A</option>
+              <option value="category_asc">Category A–Z</option>
+              <option value="serial_asc">Serial ↑</option>
+              <option value="serial_desc">Serial ↓</option>
+            </select>
+            <div class="search-bar">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="search-input" placeholder="Search by title..." oninput="filterNotes()" aria-label="Search my notes" />
+            </div>
           </div>
         </div>
+        <div class="notes-grid" id="notes-grid">
+          <div class="loading-inline loading-dots">Loading your notes<span>.</span><span>.</span><span>.</span></div>
+        </div>
       </div>
-      <div class="notes-grid" id="notes-grid"></div>
+
+      <div id="app-public-host"></div>
     </section>
   </main>
 </div>
 
-<div class="detail-overlay" id="detail-overlay">
+<script>
+  (function(){
+    var signedIn=false;
+    try{signedIn=localStorage.getItem('nb_signed_in')==='1'}catch(e){}
+    if(signedIn){
+      document.getElementById('auth-view').classList.remove('active');
+      document.getElementById('app-view').classList.add('active');
+      var s=document.getElementById('public-notes-section');
+      var h=document.getElementById('app-public-host');
+      if(s&&h){s.classList.remove('in-auth');h.appendChild(s);}
+    }
+    window._nbLoadTimer=setTimeout(function(){
+      if(window._nbFirebaseReady)return;
+      var pg=document.getElementById('public-notes-grid');
+      var pc=document.getElementById('public-notes-count');
+      if(pg&&pg.querySelector('.loading-inline')){
+        if(pc)pc.textContent='Offline / slow';
+        pg.innerHTML='<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>Taking longer than expected</h3><p>Could not reach Firebase right now. Check your internet connection or try refreshing.</p></div>';
+      }
+      var ng=document.getElementById('notes-grid');
+      var nc=document.getElementById('notes-count');
+      if(ng&&ng.querySelector('.loading-inline')){
+        if(nc)nc.textContent='Waiting for sign-in';
+        ng.innerHTML='<div class="empty-state"><div class="empty-state-icon">⏳</div><h3>Connecting to Firebase…</h3><p>Sign in once the connection completes, or refresh if this persists.</p></div>';
+      }
+    },6000);
+  })();
+</script>
+
+<div class="detail-overlay" id="detail-overlay" role="dialog" aria-modal="true" aria-labelledby="detail-title">
   <div class="detail-panel">
     <div class="detail-handle"></div>
     <div class="detail-top">
       <span class="detail-date-badge" id="detail-date"></span>
-      <button class="detail-close" onclick="closeNoteDetail()">&#10005;</button>
+      <button class="detail-close" type="button" onclick="closeNoteDetail()" aria-label="Close note">&#10005;</button>
     </div>
     <div class="detail-body">
       <h2 class="detail-title" id="detail-title"></h2>
-      <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+      <div class="detail-badges">
         <span class="note-badge" id="detail-serial"></span>
         <span class="note-badge" id="detail-category"></span>
+        <span class="note-badge" id="detail-visibility"></span>
+        <span class="note-badge author-badge" id="detail-author" style="display:none"></span>
       </div>
       <div class="detail-divider"></div>
       <div class="detail-desc" id="detail-desc"></div>
-      <div id="detail-ai-suggestion-section" style="display:none;margin-top:1.1rem;">
-        <div style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;">✨ AI Suggestions</div>
-        <div id="detail-ai-suggestion-content" style="background:var(--paper2);border:1px solid var(--border);border-radius:8px;padding:.85rem;font-size:.86rem;line-height:1.75;color:var(--ink);white-space:pre-wrap;"></div>
-        <button class="btn btn-outline" id="regenerate-suggestions-btn" type="button" onclick="regenerateCurrentNoteSuggestions()" style="margin-top:.65rem;">↻ Regenerate response</button>
-      </div>
     </div>
     <div class="detail-footer">
       <div class="ai-section-label">Discuss with AI</div>
       <div class="ai-chips" id="detail-ai-chips"></div>
-      <div class="detail-actions">
-        <button class="btn btn-outline" id="detail-btn-edit">Edit</button>
-        <button class="btn btn-danger" id="detail-btn-delete">Delete</button>
+      <div class="detail-actions" id="detail-owner-actions">
+        <button class="btn btn-public" type="button" id="detail-btn-public">Make Public</button>
+        <button class="btn btn-outline" type="button" id="detail-btn-edit">Edit</button>
+        <button class="btn btn-danger" type="button" id="detail-btn-delete">Delete</button>
       </div>
+      <div class="readonly-hint" id="detail-readonly-hint" style="display:none">Public note — read-only. Only the author can edit or delete it.</div>
     </div>
   </div>
 </div>
 
-<div class="modal-overlay" id="edit-modal">
+<div class="modal-overlay" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
   <div class="modal">
-    <div class="modal-header"><h2>Edit Note</h2><button class="modal-close" onclick="closeEditModal()">&#10005;</button></div>
+    <div class="modal-header"><h2 id="edit-modal-title">Edit Note</h2><button class="modal-close" type="button" onclick="closeEditModal()" aria-label="Close edit dialog">&#10005;</button></div>
     <div class="error-msg" id="edit-error"></div>
-    <div class="form-group"><label>Title</label><input type="text" id="edit-title" /></div>
-    <div class="form-group"><label>Category</label><select id="edit-category"><option value="Uncategorized">Uncategorized</option><option value="Work">Work</option><option value="Personal">Personal</option><option value="Ideas">Ideas</option><option value="Study">Study</option><option value="noticed">Other</option>
-<option value="Other">Other</option>
-    </select></div>
-    <div class="form-group"><label>Description</label><textarea id="edit-desc"></textarea></div>
+    <div class="form-group"><label for="edit-title">Title</label><input type="text" id="edit-title" /></div>
+    <div class="form-group"><label for="edit-category">Category</label>
+      <select id="edit-category">
+        <option value="Uncategorized">Uncategorized</option>
+        <option value="Work">Work</option>
+        <option value="Personal">Personal</option>
+        <option value="Ideas">Ideas</option>
+        <option value="Study">Study</option>
+        <option value="noticed">Noticed</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-group"><label for="edit-desc">Description</label><textarea id="edit-desc"></textarea></div>
+    <label class="visibility-toggle" for="edit-public">
+      <span class="visibility-toggle-text">
+        <span class="visibility-toggle-title">Make note public</span>
+        <span class="visibility-toggle-sub">Visible to everyone in Public Notes</span>
+      </span>
+      <input type="checkbox" id="edit-public" />
+      <span class="switch-track" aria-hidden="true"></span>
+    </label>
     <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
-      <button class="btn btn-accent-modal" id="btn-save-edit" onclick="saveEdit()">Save Changes</button>
+      <button class="btn btn-outline" type="button" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-accent-modal" type="button" id="btn-save-edit" onclick="saveEdit()">Save Changes</button>
     </div>
   </div>
 </div>
 
-<div class="chat-widget" id="chat-widget">
-  <div class="chat-header">
-    <span>✨ AI Assistant</span>
-    <div class="chat-header-actions">
-      <button class="chat-tool-btn" onclick="newChat()">+ New</button>
-      <button class="chat-tool-btn" onclick="toggleChatHistory()">History</button>
-      <button class="chat-close" onclick="toggleChat()">&#10005;</button>
-    </div>
-  </div>
-  <div class="chat-history-panel" id="chat-history-panel"></div>
-  <div class="chat-messages" id="chat-messages">
-    <div class="chat-bubble ai-bubble">Hi! I can analyze your notes. How can I help you today?</div>
-  </div>
-  <div class="chat-input-area">
-    <input type="text" id="chat-input" placeholder="Ask about your notes..." onkeydown="if(event.key==='Enter') sendChat()" />
-    <button class="btn btn-accent" onclick="sendChat()">Send</button>
-  </div>
-</div>
-<button class="chat-fab" id="chat-fab" onclick="toggleChat()">✨</button>
-
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
   import { getDatabase, ref, push, set, update, remove, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-database.js";
-  import { getAI, getGenerativeModel } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-ai.js";
-  import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app-check.js";
 
   const firebaseConfig = {
     apiKey:"AIzaSyCyCMIDiiaDMkyJHos7DICCGN36is2DmYI",
@@ -411,63 +486,19 @@
   };
 
   const app = initializeApp(firebaseConfig);
-
-  // Firebase AI Logic requires valid App Check tokens.
-  // Replace this public key with the reCAPTCHA Enterprise site key registered in Firebase App Check.
-  const APP_CHECK_SITE_KEY = "6LebkEwuAAAAAEWUpsVjNg29vZ9QNTsMW6ym-yUF";
-  const appCheckConfigured = APP_CHECK_SITE_KEY !== "REPLACE_WITH_RECAPTCHA_ENTERPRISE_SITE_KEY";
-  if (appCheckConfigured) {
-    initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
-      isTokenAutoRefreshEnabled: true
-    });
-  }
-
   const auth = getAuth(app);
   const db = getDatabase(app);
-  const ai = getAI(app);
-  const aiModel = getGenerativeModel(ai, {
-    model: "gemini-3.8-flash",
-  systemInstruction: `You are a helpful assistant for a personal note-taking app.
+  const googleProvider = new GoogleAuthProvider();
 
-Your job:
-- Answer questions about the user's notes.
-- Analyze the user's notes when asked: summarize, find themes, spot patterns, compare entries, identify gaps or contradictions, and give constructive feedback.
-- Answer general-knowledge questions when the user asks something unrelated to their notes.
-- If the user's question is ambiguous, ask for clarification instead of guessing.
-
-How to use the notes:
-- Treat the user's notes as the primary source.
-- When answering from the notes, say so briefly (e.g. "According to your notes…").
-- When answering from general knowledge, make that clear (e.g. "This isn't in your notes, but…").
-- If the notes do not contain the information and you cannot answer from general knowledge, say so plainly. Do not invent an answer.
-
-How to analyze notes:
-- Ground every observation in the actual note content. Briefly quote or paraphrase the relevant lines so the user can see what the analysis is based on.
-- Clearly separate what the notes say from your own interpretation, inference, or suggestions.
-- If the notes are too short or ambiguous to support a conclusion, say so instead of over-interpreting.
-- Do not invent details, dates, names, or connections that are not in the notes.
-- When summarizing, preserve the user's meaning; do not add opinions or advice unless asked.
-
-Style:
-- Write in plain text. Do not use markdown bold (**text**), italics, or code blocks.
-- Be concise and friendly.
-- Do not use bullet points unless the user asks for a list.
-
-Safety:
-- Do not answer questions that require professional advice (medical, legal, financial) as if you are a professional. You may provide general information but must state that it is not professional advice.`
-});
   let currentUser = null;
   let allNotes = [];
+  let publicNotes = [];
+  let publicNotesLoaded = false;
   let editingNoteId = null;
   let detailNoteId = null;
+  let detailSource = null; // 'mine' | 'public'
   let notesListener = null;
-  let chatHistoryListener = null;
-  let allChatSessions = {};
-  let activeChatId = null;
-  const suggestionRequests = new Map();
-
-  const googleProvider = new GoogleAuthProvider();
+  let publicNotesErrorShown = false;
 
   const AI_PROVIDERS = [
     { id:'chatgpt',    name:'ChatGPT',    url:'https://chatgpt.com/?q=' },
@@ -477,93 +508,189 @@ Safety:
     { id:'perplexity', name:'Perplexity', url:'https://www.perplexity.ai/search?q=' }
   ];
 
-  async function generateAIText(prompt) {
-    if (!appCheckConfigured) {
-      throw new Error("AI security setup is incomplete. Add your reCAPTCHA Enterprise site key to APP_CHECK_SITE_KEY and register the same key in Firebase App Check.");
-    }    const result = await aiModel.generateContent(prompt);    const text = result.response.text();
-    if (!text || !text.trim()) throw new Error("Gemini returned an empty response. Please try again.");
-    return text;
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
   }
 
-  // Helper to get next serial number for user
+  function getAuthorName(user) {
+    if (!user) return 'Anonymous';
+    if (user.displayName && user.displayName.trim()) return user.displayName.trim();
+    if (user.email) return user.email.split('@')[0];
+    return 'Anonymous';
+  }
+
+  function formatCategoryLabel(category) {
+    if (category === 'noticed') return 'Noticed';
+    return category || 'Uncategorized';
+  }
+
+  function mountPublicSection(isAuthenticated) {
+    const section = document.getElementById('public-notes-section');
+    const host = document.getElementById(isAuthenticated ? 'app-public-host' : 'auth-public-host');
+    section.classList.toggle('in-auth', !isAuthenticated);
+    if (section.parentElement !== host) host.appendChild(section);
+  }
+
+  function setError(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.classList.add('visible'); }
+    else { el.textContent = ''; el.classList.remove('visible'); }
+  }
+
+  function isPermissionDenied(err) {
+    const code = String(err?.code || '').toLowerCase();
+    const msg = String(err?.message || '').toLowerCase();
+    return code.includes('permission_denied') || code.includes('permission-denied') || msg.includes('permission_denied') || msg.includes('permission denied');
+  }
+
+  function getPublicPayload(note, user) {
+    return {
+      title: note.title,
+      description: note.description || '',
+      category: note.category || 'Uncategorized',
+      createdAt: note.createdAt || Date.now(),
+      updatedAt: Date.now(),
+      authorId: note.authorId || user.uid,
+      authorName: note.authorName || getAuthorName(user)
+    };
+  }
+
+  function findDetailNote() {
+    if (!detailNoteId) return null;
+    if (detailSource === 'mine') {
+      return allNotes.find(n => n.id === detailNoteId) || publicNotes.find(n => n.id === detailNoteId) || null;
+    }
+    return publicNotes.find(n => n.id === detailNoteId) || allNotes.find(n => n.id === detailNoteId) || null;
+  }
+
+  function isNoteOwner(note) {
+    if (!currentUser || !note) return false;
+    if (detailSource === 'mine' && allNotes.some(n => n.id === note.id)) return true;
+    return note.authorId === currentUser.uid;
+  }
+
+  window._nbFirebaseReady = true;
+  clearTimeout(window._nbLoadTimer);
+
+  // Subscribe to public notes immediately so everyone (including guests) can view them.
+  onValue(ref(db, 'publicNotes'), snap => {
+    publicNotesLoaded = true;
+    publicNotesErrorShown = false;
+    const d = snap.val() || {};
+    publicNotes = Object.entries(d)
+      .map(([id, n]) => ({ id, ...n, isPublic: true }))
+      .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    filterPublicNotes();
+    if (detailNoteId && detailSource === 'public') {
+      const updated = publicNotes.find(n => n.id === detailNoteId);
+      if (updated) refreshOpenDetail(updated);
+      else closeNoteDetail();
+    }
+  }, err => {
+    publicNotesLoaded = true;
+    console.error('Could not load public notes:', err);
+    const grid = document.getElementById('public-notes-grid');
+    const count = document.getElementById('public-notes-count');
+    count.textContent = 'Unavailable';
+    if (isPermissionDenied(err)) {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔒</div><h3>Public notes need database rules</h3><p>Enable public read access on <code>publicNotes</code> in your Firebase Realtime Database rules.</p></div>`;
+      if (!publicNotesErrorShown) {
+        publicNotesErrorShown = true;
+        showToast('Public notes rules not enabled in Firebase yet');
+      }
+    } else {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>Could not load public notes</h3><p>Please check your connection and refresh the page.</p></div>`;
+    }
+  });
+
   async function getNextSerial(userId) {
     const counterRef = ref(db, `counters/${userId}/noteSerial`);
     try {
-      const result = await runTransaction(counterRef, (current) => {
-        return (current || 0) + 1;
-      });
+      const result = await runTransaction(counterRef, current => (current || 0) + 1);
       return result.snapshot.val();
     } catch (e) {
-      console.error("Serial counter error", e);
+      console.error('Serial counter error', e);
       return null;
     }
   }
 
   onAuthStateChanged(auth, user => {
-    document.getElementById('loading-screen').classList.add('hidden');
+    try { localStorage.setItem('nb_signed_in', user ? '1' : '0'); } catch (e) {}
     if (user) {
       currentUser = user;
       showApp(user);
       subscribeNotes(user.uid);
-      // Chat history is intentionally NOT loaded here.
-      // It is loaded lazily only when the user opens the History panel.
     } else {
       currentUser = null;
       if (notesListener) { notesListener(); notesListener = null; }
-      detachChatHistory();
-      allChatSessions = {};
-      activeChatId = null;
       allNotes = [];
       renderNotes([]);
       showAuth();
-      document.getElementById('chat-widget').classList.remove('open');
-      document.getElementById('chat-fab').style.display = 'none';
+      if (detailSource === 'mine') closeNoteDetail();
+      else {
+        const current = findDetailNote();
+        if (current) refreshOpenDetail(current);
+      }
     }
+    if (publicNotesLoaded) filterPublicNotes();
   });
 
   function showApp(user) {
     document.getElementById('auth-view').classList.remove('active');
     document.getElementById('app-view').classList.add('active');
-    document.getElementById('chat-fab').style.display = 'flex';
-    const dn = user.displayName || user.email;
+    mountPublicSection(true);
+    const dn = getAuthorName(user);
     document.getElementById('user-email-display').textContent = dn;
     const av = document.getElementById('user-avatar');
-    if (user.photoURL) av.innerHTML = `<img src="${user.photoURL}" alt=""/>`;
-    else av.textContent = (dn[0] || '?').toUpperCase();
+    av.innerHTML = '';
+    if (user.photoURL) {
+      const img = document.createElement('img');
+      img.src = user.photoURL;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      av.appendChild(img);
+    } else {
+      av.textContent = (dn[0] || '?').toUpperCase();
+    }
   }
+
   function showAuth() {
     document.getElementById('app-view').classList.remove('active');
     document.getElementById('auth-view').classList.add('active');
+    mountPublicSection(false);
   }
 
   function subscribeNotes(uid) {
+    if (notesListener) notesListener();
     notesListener = onValue(ref(db, `notes/${uid}`), snap => {
       const d = snap.val() || {};
-      allNotes = Object.entries(d).map(([id,n]) => ({id, ...n})).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+      allNotes = Object.entries(d)
+        .map(([id, n]) => ({ id, ...n }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       filterNotes();
-      // Reflect the persisted response in an already-open note.
-      if (detailNoteId) {
-        const openNote = allNotes.find(n => n.id === detailNoteId);
-        const saved = openNote?.aiSuggestions;
-        if (typeof saved === 'string' && saved.trim()) {
-          document.getElementById('detail-ai-suggestion-content').textContent = saved;
-        }
+      if (detailNoteId && detailSource === 'mine') {
+        const updated = allNotes.find(n => n.id === detailNoteId);
+        if (updated) refreshOpenDetail(updated);
       }
-    }, err => { console.error(err); showToast('Could not load notes'); });
+    }, err => {
+      console.error(err);
+      showToast('Could not load notes');
+    });
   }
 
   window.filterNotes = function() {
     const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
-    let filtered = q ? allNotes.filter(n => (n.title||'').toLowerCase().includes(q)) : [...allNotes];
+    let filtered = q ? allNotes.filter(n => (n.title || '').toLowerCase().includes(q) || (n.description || '').toLowerCase().includes(q)) : [...allNotes];
     const sortBy = document.getElementById('sort-select').value;
-    switch(sortBy) {
-      case 'newest': filtered.sort((a,b) => (b.createdAt||0) - (a.createdAt||0)); break;
-      case 'oldest': filtered.sort((a,b) => (a.createdAt||0) - (b.createdAt||0)); break;
-      case 'title_asc': filtered.sort((a,b) => (a.title||'').localeCompare(b.title||'')); break;
-      case 'title_desc': filtered.sort((a,b) => (b.title||'').localeCompare(a.title||'')); break;
-      case 'category_asc': filtered.sort((a,b) => (a.category||'Uncategorized').localeCompare(b.category||'Uncategorized')); break;
-      case 'serial_asc': filtered.sort((a,b) => (a.serial||Infinity) - (b.serial||Infinity)); break;
-      case 'serial_desc': filtered.sort((a,b) => (b.serial||-Infinity) - (a.serial||-Infinity)); break;
+    switch (sortBy) {
+      case 'newest': filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); break;
+      case 'oldest': filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); break;
+      case 'title_asc': filtered.sort((a, b) => (a.title || '').localeCompare(b.title || '')); break;
+      case 'title_desc': filtered.sort((a, b) => (b.title || '').localeCompare(a.title || '')); break;
+      case 'category_asc': filtered.sort((a, b) => formatCategoryLabel(a.category).localeCompare(formatCategoryLabel(b.category))); break;
+      case 'serial_asc': filtered.sort((a, b) => (a.serial || Infinity) - (b.serial || Infinity)); break;
+      case 'serial_desc': filtered.sort((a, b) => (b.serial || -Infinity) - (a.serial || -Infinity)); break;
     }
     renderNotes(filtered);
   };
@@ -571,19 +698,24 @@ Safety:
   function renderNotes(notes) {
     const grid = document.getElementById('notes-grid');
     const count = document.getElementById('notes-count');
-    count.textContent = `${notes.length} ${notes.length===1?'entry':'entries'}`;
+    count.textContent = `${notes.length} ${notes.length === 1 ? 'entry' : 'entries'}`;
     if (!notes.length) {
-      grid.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📖</div><h3>No notes yet</h3><p>Add your first note using the form.</p></div>`;
+      const hasSearch = (document.getElementById('search-input').value || '').trim().length > 0;
+      grid.innerHTML = hasSearch
+        ? `<div class="empty-state"><div class="empty-state-icon">🔍</div><h3>No matching notes</h3><p>Try a different search term.</p></div>`
+        : `<div class="empty-state"><div class="empty-state-icon">📖</div><h3>No notes yet</h3><p>Add your first note using the form.</p></div>`;
       return;
     }
-    grid.innerHTML = notes.map((n,i) => {
-      const date = n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+    grid.innerHTML = notes.map((n, i) => {
+      const date = n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
       const serial = n.serial ? `#${n.serial}` : '—';
-      const category = n.category || 'Uncategorized';
-      return `<div class="note-card" style="animation-delay:${i*.04}s" onclick="openNoteDetail('${n.id}')">
-        <div class="note-title">${esc(n.title||'Untitled')}</div>
-        <div class="note-desc">${esc(n.description||'')}</div>
+      const category = formatCategoryLabel(n.category);
+      const publicBadge = n.isPublic ? `<span class="note-badge public-badge">Public</span>` : '';
+      return `<div class="note-card ${n.isPublic ? 'is-public-card' : ''}" style="animation-delay:${Math.min(i, 10) * 0.03}s" data-note-id="${esc(n.id)}" data-source="mine" tabindex="0" role="button">
+        <div class="note-title">${esc(n.title || 'Untitled')}</div>
+        <div class="note-desc">${esc(n.description || '')}</div>
         <div class="note-meta">
+          ${publicBadge}
           <span class="note-badge">${esc(category)}</span>
           <span class="note-badge">${esc(serial)}</span>
           <span class="note-date">${date}</span>
@@ -591,353 +723,413 @@ Safety:
       </div>`;
     }).join('');
   }
-  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
 
-  async function generateAndStoreSuggestions(noteId, title, description, force = false) {
-    if (!currentUser) throw new Error('Please sign in again.');
-    const savedNote = allNotes.find(n => n.id === noteId);
-    if (!force && typeof savedNote?.aiSuggestions === 'string' && savedNote.aiSuggestions.trim()) {
-      return savedNote.aiSuggestions;
+  window.filterPublicNotes = function() {
+    const input = document.getElementById('public-search-input');
+    const q = (input?.value || '').toLowerCase().trim();
+    const filtered = q
+      ? publicNotes.filter(n =>
+          (n.title || '').toLowerCase().includes(q) ||
+          (n.description || '').toLowerCase().includes(q) ||
+          (n.authorName || '').toLowerCase().includes(q)
+        )
+      : [...publicNotes];
+    renderPublicNotes(filtered);
+  };
+
+  function renderPublicNotes(notes) {
+    const grid = document.getElementById('public-notes-grid');
+    const count = document.getElementById('public-notes-count');
+    count.textContent = `${notes.length} public ${notes.length === 1 ? 'entry' : 'entries'}`;
+    if (!notes.length) {
+      const hasSearch = (document.getElementById('public-search-input').value || '').trim().length > 0;
+      grid.innerHTML = hasSearch
+        ? `<div class="empty-state"><div class="empty-state-icon">🔍</div><h3>No matching public notes</h3><p>Try a different search term.</p></div>`
+        : `<div class="empty-state"><div class="empty-state-icon">🌍</div><h3>No public notes yet</h3><p>Toggle "Make note public" on any note to share it with everyone.</p></div>`;
+      return;
     }
-    if (suggestionRequests.has(noteId)) return suggestionRequests.get(noteId);
-
-    const request = (async () => {
-      const prompt = `Note Title: ${title}\nNote Content: ${description || '(empty)'}\n\nGive 3 to 5 specific, actionable tips to improve or expand this idea. Use numbered points. Write in plain text only, no bold or markdown.`;
-      const suggestions = await generateAIText(prompt);
-      // Save to Firebase before treating the response as available in the UI.
-      await update(ref(db, `notes/${currentUser.uid}/${noteId}`), { aiSuggestions: suggestions });
-      const cached = allNotes.find(n => n.id === noteId);
-      if (cached) cached.aiSuggestions = suggestions;
-      return suggestions;
-    })();
-
-    suggestionRequests.set(noteId, request);
-    try {
-      return await request;
-    } finally {
-      suggestionRequests.delete(noteId);
-    }
+    grid.innerHTML = notes.map((n, i) => {
+      const date = (n.updatedAt || n.createdAt)
+        ? new Date(n.updatedAt || n.createdAt).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+        : '—';
+      const isMine = currentUser && n.authorId === currentUser.uid;
+      const authorLabel = isMine ? 'You' : (n.authorName || 'Anonymous');
+      return `<div class="note-card is-public-card" style="animation-delay:${Math.min(i, 10) * 0.03}s" data-note-id="${esc(n.id)}" data-source="public" tabindex="0" role="button">
+        <div class="note-title">${esc(n.title || 'Untitled')}</div>
+        <div class="note-desc">${esc(n.description || '')}</div>
+        <div class="note-meta">
+          <span class="note-badge public-badge">Public</span>
+          <span class="note-badge">${esc(formatCategoryLabel(n.category))}</span>
+          <span class="note-badge author-badge">By ${esc(authorLabel)}</span>
+          <span class="note-date">${date}</span>
+        </div>
+      </div>`;
+    }).join('');
   }
+
+  function bindGridClicks(gridId) {
+    const grid = document.getElementById(gridId);
+    grid.addEventListener('click', e => {
+      const card = e.target.closest('.note-card[data-note-id]');
+      if (!card) return;
+      openNoteDetail(card.dataset.noteId, card.dataset.source);
+    });
+    grid.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.note-card[data-note-id]');
+      if (!card) return;
+      e.preventDefault();
+      openNoteDetail(card.dataset.noteId, card.dataset.source);
+    });
+  }
+  bindGridClicks('notes-grid');
+  bindGridClicks('public-notes-grid');
 
   window.addNote = async function() {
     const title = document.getElementById('note-title').value.trim();
     const desc = document.getElementById('note-desc').value.trim();
     const category = document.getElementById('note-category').value;
-    const err = document.getElementById('add-error');
-    err.classList.remove('visible');
-    if (!currentUser) { err.textContent='Please sign in again.'; err.classList.add('visible'); return; }
-    if (!title) { err.textContent='Title is required.'; err.classList.add('visible'); return; }
+    const isPublic = document.getElementById('note-public').checked;
+    setError('add-error', '');
+    if (!currentUser) { setError('add-error', 'Please sign in again.'); return; }
+    if (!title) { setError('add-error', 'Title is required.'); return; }
     const btn = document.getElementById('btn-add');
-    btn.disabled=true; btn.textContent='Saving…';
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
     try {
-      // Persist the note before attempting optional serial numbering or AI generation.
-      const newRef = push(ref(db,`notes/${currentUser.uid}`));
-      await set(newRef, {title, description:desc, category, createdAt:Date.now()});
+      const newRef = push(ref(db, `notes/${currentUser.uid}`));
+      const now = Date.now();
+      const authorName = getAuthorName(currentUser);
+      const noteData = {
+        title,
+        description: desc,
+        category,
+        createdAt: now,
+        updatedAt: now,
+        isPublic: false,
+        authorId: currentUser.uid,
+        authorName
+      };
+      // Save the user's private note first so it is never lost if publicNotes rules fail.
+      await set(newRef, noteData);
       getNextSerial(currentUser.uid).then(async serial => {
-        if (serial != null) await update(ref(db,`notes/${currentUser.uid}/${newRef.key}`), {serial});
+        if (serial != null) await update(ref(db, `notes/${currentUser.uid}/${newRef.key}`), { serial });
       }).catch(error => console.warn('Optional note serial could not be assigned:', error));
-      generateAndStoreSuggestions(newRef.key, title, desc).catch(error => console.warn('Note saved; AI suggestions can be retried:', error));
-      document.getElementById('note-title').value='';
-      document.getElementById('note-desc').value='';
-      document.getElementById('note-category').value='Uncategorized';
-      showToast('Note saved ✓');
-    } catch(e) {
+
+      let published = false;
+      if (isPublic) {
+        try {
+          const updates = {};
+          updates[`notes/${currentUser.uid}/${newRef.key}/isPublic`] = true;
+          updates[`publicNotes/${newRef.key}`] = getPublicPayload({ ...noteData, isPublic: true }, currentUser);
+          await update(ref(db), updates);
+          published = true;
+        } catch (pubErr) {
+          console.error('Could not publish note:', pubErr);
+          showToast(isPermissionDenied(pubErr)
+            ? 'Note saved privately. Update Firebase rules for publicNotes to share.'
+            : 'Note saved privately, but sharing failed.');
+        }
+      }
+
+      document.getElementById('note-title').value = '';
+      document.getElementById('note-desc').value = '';
+      document.getElementById('note-category').value = 'Uncategorized';
+      document.getElementById('note-public').checked = false;
+      if (!isPublic || published) {
+        showToast(published ? 'Note saved & published ✓' : 'Note saved ✓');
+      }
+    } catch (e) {
       console.error('Could not save note:', e);
-      err.textContent=e?.message || 'Could not save note. Check your connection and try again.';
-      err.classList.add('visible');
+      setError('add-error', e?.message || 'Could not save note. Check your connection and try again.');
     } finally {
-      btn.disabled=false;
-      btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note';
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Save Note';
     }
   };
 
-  window.openNoteDetail = function(id) {
-    const note = allNotes.find(n => n.id === id);
+  function refreshOpenDetail(note) {
+    const owner = isNoteOwner(note);
+    const localNote = owner ? allNotes.find(n => n.id === note.id) : null;
+    const merged = localNote ? { ...note, ...localNote } : note;
+
+    document.getElementById('detail-date').textContent = (merged.updatedAt || merged.createdAt)
+      ? new Date(merged.updatedAt || merged.createdAt).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+      : '';
+    document.getElementById('detail-title').textContent = merged.title || 'Untitled';
+    document.getElementById('detail-desc').textContent = merged.description || 'No description.';
+
+    const serialEl = document.getElementById('detail-serial');
+    if (merged.serial) { serialEl.textContent = `#${merged.serial}`; serialEl.style.display = ''; }
+    else { serialEl.style.display = 'none'; }
+
+    document.getElementById('detail-category').textContent = formatCategoryLabel(merged.category);
+
+    const visEl = document.getElementById('detail-visibility');
+    if (merged.isPublic) {
+      visEl.textContent = 'Public';
+      visEl.className = 'note-badge public-badge';
+    } else {
+      visEl.textContent = 'Private';
+      visEl.className = 'note-badge';
+    }
+
+    const authorEl = document.getElementById('detail-author');
+    if (merged.isPublic) {
+      authorEl.textContent = owner ? 'By You' : `By ${merged.authorName || 'Anonymous'}`;
+      authorEl.style.display = '';
+    } else {
+      authorEl.style.display = 'none';
+    }
+
+    const ownerActions = document.getElementById('detail-owner-actions');
+    const readonlyHint = document.getElementById('detail-readonly-hint');
+    if (owner) {
+      ownerActions.style.display = 'flex';
+      readonlyHint.style.display = 'none';
+      const pubBtn = document.getElementById('detail-btn-public');
+      pubBtn.textContent = merged.isPublic ? 'Make Private' : 'Make Public';
+      pubBtn.className = merged.isPublic ? 'btn btn-outline' : 'btn btn-public';
+    } else {
+      ownerActions.style.display = 'none';
+      readonlyHint.style.display = 'block';
+    }
+  }
+
+  window.openNoteDetail = function(id, source = 'mine') {
+    const list = source === 'public' ? publicNotes : allNotes;
+    const note = list.find(n => n.id === id);
     if (!note) return;
     detailNoteId = id;
-    document.getElementById('detail-date').textContent = note.createdAt ? new Date(note.createdAt).toLocaleDateString() : '';
-    document.getElementById('detail-title').textContent = note.title || 'Untitled';
-    document.getElementById('detail-desc').textContent = note.description || 'No description.';
-    document.getElementById('detail-serial').textContent = note.serial ? `#${note.serial}` : '—';
-    document.getElementById('detail-category').textContent = note.category || 'Uncategorized';
+    detailSource = source;
+    refreshOpenDetail(note);
     document.getElementById('detail-ai-chips').innerHTML = AI_PROVIDERS.map(p =>
-      `<button class="ai-chip" onclick="event.stopPropagation();sendToAI('${p.id}')">${p.name}</button>`
+      `<button class="ai-chip" type="button" data-provider="${p.id}">${p.name}</button>`
     ).join('');
-
-    const section = document.getElementById('detail-ai-suggestion-section');
-    const contentDiv = document.getElementById('detail-ai-suggestion-content');
-    section.style.display = 'block';
     document.getElementById('detail-overlay').classList.add('open');
-
-    // Render a persisted response immediately; refresh must not trigger AI again.
-    if (typeof note.aiSuggestions === 'string' && note.aiSuggestions.trim()) {
-      contentDiv.textContent = note.aiSuggestions;
-      return;
-    }
-
-    contentDiv.textContent = '✨ Generating AI response…';
-    generateAndStoreSuggestions(id, note.title || '', note.description || '')
-      .then(savedResponse => {
-        if (detailNoteId === id) contentDiv.textContent = savedResponse;
-      })
-      .catch(error => {
-        console.error('AI response could not be generated or saved:', error);
-        if (detailNoteId === id) {
-          contentDiv.textContent = 'AI response is temporarily unavailable. Your note is saved. Reopen this note when you are connected to try again.';
-        }
-      });
   };
 
-  window.regenerateCurrentNoteSuggestions = async function() {
-    if (!currentUser || !detailNoteId) return;
-    const noteId = detailNoteId;
-    const note = allNotes.find(n => n.id === noteId);
-    if (!note) return;
-    const button = document.getElementById('regenerate-suggestions-btn');
-    const content = document.getElementById('detail-ai-suggestion-content');
-    button.disabled = true;
-    button.textContent = 'Regenerating…';
-    content.textContent = '✨ Generating a fresh AI response…';
-    try {
-      const fresh = await generateAndStoreSuggestions(noteId, note.title || '', note.description || '', true);
-      if (detailNoteId === noteId) { content.textContent = fresh; showToast('AI response regenerated and saved ✓'); }
-    } catch (error) {
-      console.error('Could not regenerate AI response:', error);
-      if (detailNoteId === noteId) content.textContent = 'Regeneration failed: ' + (error?.message || 'Please try again.');
-    } finally {
-      button.disabled = false;
-      button.textContent = '↻ Regenerate response';
-    }
-  };
+  document.getElementById('detail-ai-chips').addEventListener('click', e => {
+    const chip = e.target.closest('.ai-chip[data-provider]');
+    if (!chip) return;
+    e.stopPropagation();
+    sendToAI(chip.dataset.provider);
+  });
 
   window.closeNoteDetail = () => {
     detailNoteId = null;
+    detailSource = null;
     document.getElementById('detail-overlay').classList.remove('open');
   };
-  
-  function subscribeChatHistory(uid) {
-    if (chatHistoryListener) chatHistoryListener();
-    chatHistoryListener = onValue(ref(db, `aiChats/${uid}`), snap => {
-      allChatSessions = snap.val() || {};
-      renderChatHistory();
-    }, error => {
-      console.error('Could not load AI chat history:', error);
-      showToast('Could not load chat history');
-    });
-  }
 
-  // Attach the chat-history listener only when the user wants to see it.
-  function ensureChatHistoryLoaded() {
-    if (!currentUser || chatHistoryListener) return;
-    subscribeChatHistory(currentUser.uid);
-  }
-
-  // Detach the listener so history is not kept in memory / synced in the background.
-  function detachChatHistory() {
-    if (chatHistoryListener) {
-      chatHistoryListener();
-      chatHistoryListener = null;
-    }
-  }
-
-  function renderChatHistory() {
-    const panel = document.getElementById('chat-history-panel');
-    if (!panel) return;
-    const sessions = Object.entries(allChatSessions).sort((a,b) =>
-      (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0)
-    );
-    panel.innerHTML = sessions.length ? sessions.map(([id, chat]) =>
-      `<button class="chat-history-item ${id === activeChatId ? 'active' : ''}" onclick="loadChat('${id}')">${esc(chat.title || 'Untitled conversation')}</button>`
-    ).join('') : '<div class="chat-history-empty">Your conversations will appear here.</div>';
-  }
-
-  function renderChatMessages(messages) {
-    const container = document.getElementById('chat-messages');
-    const entries = Object.values(messages || {}).sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
-    container.innerHTML = entries.length ? entries.map(item =>
-      `<div class="chat-bubble ${item.role === 'user' ? 'user-bubble' : 'ai-bubble'}">${esc(item.text || '')}</div>`
-    ).join('') : '<div class="chat-bubble ai-bubble">Hi! I can analyze your notes. How can I help you today?</div>';
-    container.scrollTop = container.scrollHeight;
-  }
-
-  window.toggleChatHistory = function() {
-    const panel = document.getElementById('chat-history-panel');
-    const isOpen = panel.classList.toggle('open');
-    if (isOpen) {
-      ensureChatHistoryLoaded();
-      renderChatHistory();
-    } else {
-      detachChatHistory();
-    }
-  };
-
-  window.newChat = function() {
-    activeChatId = null;
-    document.getElementById('chat-history-panel').classList.remove('open');
-    detachChatHistory();
-    renderChatMessages({});
-    renderChatHistory();
-    document.getElementById('chat-input').focus();
-  };
-
-  window.loadChat = function(chatId) {
-    const chat = allChatSessions[chatId];
-    if (!chat) return;
-    activeChatId = chatId;
-    document.getElementById('chat-history-panel').classList.remove('open');
-    detachChatHistory();
-    renderChatMessages(chat.messages || {});
-    renderChatHistory();
-  };
-
-  async function saveChatMessage(role, message) {
-    if (!currentUser || !activeChatId) throw new Error('Chat is not ready to save.');
-    const messageRef = push(ref(db, `aiChats/${currentUser.uid}/${activeChatId}/messages`));
-    await set(messageRef, { role, text: message, createdAt: Date.now() });
-  }
-
-  window.sendChat = async function() {
-    const input = document.getElementById('chat-input');
-    const msg = input.value.trim();
-    if (!msg || !currentUser) return;
-    const messagesContainer = document.getElementById('chat-messages');
-    input.value = '';
-    messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble user-bubble">${esc(msg)}</div>`);
-    const loadingId = 'loading-' + Date.now();
-    messagesContainer.insertAdjacentHTML('beforeend', `<div class="chat-bubble ai-bubble" id="${loadingId}">Thinking...</div>`);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  window.toggleNotePublic = async function() {
+    const note = findDetailNote();
+    if (!note || !isNoteOwner(note)) return;
+    const localNote = allNotes.find(n => n.id === note.id) || note;
+    const nextPublic = !localNote.isPublic;
+    const btn = document.getElementById('detail-btn-public');
+    btn.disabled = true;
     try {
-      const notesCtx = allNotes.length
-        ? "User's notes for context:\n" + allNotes.map(n => `- ${n.title} (${n.category||'Uncategorized'}): ${n.description||''}`).join('\n')
-        : "The user has no notes yet.";
-      const currentNote = detailNoteId ? allNotes.find(n => n.id === detailNoteId) : null;
-      const context = currentNote
-        ? notesCtx + `\n\nCurrently open note: "${currentNote.title}"\nIts AI suggestions: ${currentNote.aiSuggestions || 'Not generated yet.'}`
-        : notesCtx;
-      // Answer first; chat-history database permissions must not block AI chat.
-      const answer = await generateAIText(`${context}\n\nUser question: ${msg}`);
-      const loading = document.getElementById(loadingId);
-      if (loading) loading.innerText = answer;
-      // Persist the conversation only after the answer is already visible.
-      try {
-        if (!activeChatId) {
-          const chatRef = push(ref(db, `aiChats/${currentUser.uid}`));
-          activeChatId = chatRef.key;
-          await set(chatRef, {title:msg.slice(0,64),createdAt:Date.now(),updatedAt:Date.now(),messages:{}});
-        } else {
-          await update(ref(db, `aiChats/${currentUser.uid}/${activeChatId}`), {updatedAt:Date.now()});
-        }
-        await saveChatMessage('user', msg);
-        await saveChatMessage('assistant', answer);
-        renderChatHistory();
-      } catch (saveError) {
-        console.error('AI answered, but chat history could not be saved:', saveError);
-        showToast('AI replied, but history could not be saved. Check database rules.');
+      const updates = {};
+      updates[`notes/${currentUser.uid}/${note.id}/isPublic`] = nextPublic;
+      updates[`notes/${currentUser.uid}/${note.id}/updatedAt`] = Date.now();
+      updates[`notes/${currentUser.uid}/${note.id}/authorId`] = currentUser.uid;
+      updates[`notes/${currentUser.uid}/${note.id}/authorName`] = localNote.authorName || getAuthorName(currentUser);
+      if (nextPublic) {
+        updates[`publicNotes/${note.id}`] = getPublicPayload(localNote, currentUser);
+      } else {
+        updates[`publicNotes/${note.id}`] = null;
       }
-    } catch (error) {
-      console.error('AI chat request failed:', error);
-      const loading = document.getElementById(loadingId);
-      if (loading) loading.innerText = 'AI response could not be loaded: ' + (error?.message || 'Please try again.');
+      await update(ref(db), updates);
+      showToast(nextPublic ? 'Note is now public ✓' : 'Note is now private');
+      if (!nextPublic && detailSource === 'public') closeNoteDetail();
+    } catch (e) {
+      console.error('Could not update visibility:', e);
+      showToast(isPermissionDenied(e)
+        ? 'Permission denied. Update Firebase rules for publicNotes.'
+        : 'Could not update note visibility.');
+    } finally {
+      btn.disabled = false;
     }
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
   };
 
-  window.toggleChat = function() {
-    const widget = document.getElementById('chat-widget');
-    const opened = widget.classList.toggle('open');
-    if (!opened) {
-      document.getElementById('chat-history-panel').classList.remove('open');
-      detachChatHistory();
-    } else {
-      setTimeout(() => {
-        const messagesContainer = document.getElementById('chat-messages');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        document.getElementById('chat-input').focus();
-      }, 100);
-    }
-  };
-  
   window.sendToAI = function(providerId) {
     const provider = AI_PROVIDERS.find(p => p.id === providerId);
     if (!provider) return;
-    const currentNote = allNotes.find(n => n.id === detailNoteId);
+    const currentNote = findDetailNote();
     if (!currentNote) return;
-    const query = encodeURIComponent(`I have a note titled "${currentNote.title}". ${currentNote.aiSuggestions ? `It has these suggestions: ${currentNote.aiSuggestions}. ` : ''}Can you help me expand on these ideas?`);
-    window.open(provider.url + query, '_blank');
+    const body = currentNote.description ? ` Content: ${currentNote.description}` : '';
+    const query = encodeURIComponent(`I have a note titled "${currentNote.title}".${body} Can you help me expand on these ideas?`);
+    window.open(provider.url + query, '_blank', 'noopener,noreferrer');
   };
-  
+
   window.logout = () => signOut(auth);
-  window.showToast = (m) => { const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); };
-  window.switchTab = (tab) => {
-    document.querySelectorAll('.auth-tab').forEach((el,i) => el.classList.toggle('active',(i===0&&tab==='login')||(i===1&&tab==='register')));
-    document.getElementById('panel-login').classList.toggle('active',tab==='login');
-    document.getElementById('panel-register').classList.toggle('active',tab==='register');
+  window.showToast = m => {
+    const t = document.getElementById('toast');
+    t.textContent = m;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   };
-  window.loginEmail = () => signInWithEmailAndPassword(auth,document.getElementById('login-email').value,document.getElementById('login-password').value).catch(e => { document.getElementById('login-error').textContent=e.message; document.getElementById('login-error').classList.add('visible'); });
-  window.loginGoogle = () => signInWithPopup(auth,googleProvider);
-  window.forgotPassword = () => {
-    const email = document.getElementById('login-email').value;
-    if (!email) {
-      document.getElementById('login-error').textContent='Enter your email address first.';
-      document.getElementById('login-error').classList.add('visible');
-      return;
-    }
-    sendPasswordResetEmail(auth, email).then(() => {
-      showToast('Password reset email sent!');
-    }).catch(e => {
-      document.getElementById('login-error').textContent=e.message;
-      document.getElementById('login-error').classList.add('visible');
+  window.switchTab = tab => {
+    document.querySelectorAll('.auth-tab').forEach((el, i) => el.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register')));
+    document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+    document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+    setError('login-error', '');
+    setError('register-error', '');
+  };
+  window.loginEmail = () => {
+    setError('login-error', '');
+    signInWithEmailAndPassword(auth, document.getElementById('login-email').value.trim(), document.getElementById('login-password').value)
+      .catch(e => setError('login-error', e.message));
+  };
+  window.loginGoogle = () => {
+    setError('login-error', '');
+    signInWithPopup(auth, googleProvider).catch(e => {
+      if (e?.code === 'auth/popup-closed-by-user') return;
+      setError('login-error', e?.message || 'Google sign-in failed. Please try again.');
     });
   };
+  window.forgotPassword = () => {
+    setError('login-error', '');
+    const email = document.getElementById('login-email').value.trim();
+    if (!email) { setError('login-error', 'Enter your email address first.'); return; }
+    sendPasswordResetEmail(auth, email)
+      .then(() => showToast('Password reset email sent!'))
+      .catch(e => setError('login-error', e.message));
+  };
   window.registerEmail = async () => {
-    const email = document.getElementById('register-email').value;
+    const email = document.getElementById('register-email').value.trim();
     const password = document.getElementById('register-password').value;
-    const name = document.getElementById('register-name').value;
-    const errDiv = document.getElementById('register-error');    errDiv.classList.remove('visible');
+    const name = document.getElementById('register-name').value.trim();
+    setError('register-error', '');
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(cred.user, { displayName: name || email.split('@')[0] });
       showToast('Account created!');
-    } catch(e) { errDiv.textContent=e.message; errDiv.classList.add('visible'); }
-  };
-  
-  document.getElementById('detail-btn-edit').onclick = () => {
-    if (!detailNoteId) return;
-    const note = allNotes.find(n => n.id === detailNoteId);
-    if (note) {
-      editingNoteId = detailNoteId;
-      document.getElementById('edit-title').value = note.title || '';
-      document.getElementById('edit-category').value = note.category || 'Uncategorized';
-      document.getElementById('edit-desc').value = note.description || '';
-      document.getElementById('edit-modal').classList.add('open');
+    } catch (e) {
+      setError('register-error', e.message);
     }
   };
+
+  document.getElementById('detail-btn-public').onclick = () => toggleNotePublic();
+
+  document.getElementById('detail-btn-edit').onclick = () => {
+    const note = findDetailNote();
+    if (!note || !isNoteOwner(note)) return;
+    const localNote = allNotes.find(n => n.id === note.id) || note;
+    editingNoteId = localNote.id;
+    setError('edit-error', '');
+    document.getElementById('edit-title').value = localNote.title || '';
+    document.getElementById('edit-category').value = localNote.category || 'Uncategorized';
+    document.getElementById('edit-desc').value = localNote.description || '';
+    document.getElementById('edit-public').checked = Boolean(localNote.isPublic);
+    document.getElementById('edit-modal').classList.add('open');
+  };
+
   document.getElementById('detail-btn-delete').onclick = async () => {
-    if (!detailNoteId || !confirm('Delete this note permanently?')) return;
+    const note = findDetailNote();
+    if (!note || !isNoteOwner(note)) return;
+    if (!confirm('Delete this note permanently?')) return;
     try {
-      await remove(ref(db, `notes/${currentUser.uid}/${detailNoteId}`));
+      const updates = {};
+      updates[`notes/${currentUser.uid}/${note.id}`] = null;
+      if (note.isPublic || publicNotes.some(p => p.id === note.id)) {
+        updates[`publicNotes/${note.id}`] = null;
+      }
+      await update(ref(db), updates);
       closeNoteDetail();
       showToast('Note deleted');
-    } catch(e) { showToast('Error deleting'); }
+    } catch (e) {
+      console.error('Error deleting note:', e);
+      // Fallback: try deleting the user's own copy if publicNotes rules blocked multi-path delete.
+      if (isPermissionDenied(e)) {
+        try {
+          await remove(ref(db, `notes/${currentUser.uid}/${note.id}`));
+          closeNoteDetail();
+          showToast('Private note deleted (could not remove public copy)');
+        } catch (err2) {
+          showToast('Error deleting note');
+        }
+      } else {
+        showToast('Error deleting note');
+      }
+    }
   };
+
   window.saveEdit = async () => {
+    if (!currentUser || !editingNoteId) return;
     const newTitle = document.getElementById('edit-title').value.trim();
     const newCategory = document.getElementById('edit-category').value;
     const newDesc = document.getElementById('edit-desc').value;
-    if (!newTitle) { document.getElementById('edit-error').textContent='Title required'; document.getElementById('edit-error').classList.add('visible'); return; }
-    const updates = { title: newTitle, category: newCategory, description: newDesc };
+    const newIsPublic = document.getElementById('edit-public').checked;
+    setError('edit-error', '');
+    if (!newTitle) { setError('edit-error', 'Title is required.'); return; }
+
+    const existing = allNotes.find(n => n.id === editingNoteId) || publicNotes.find(n => n.id === editingNoteId) || {};
+    const now = Date.now();
+    const authorName = existing.authorName || getAuthorName(currentUser);
+    const btn = document.getElementById('btn-save-edit');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
     try {
-      await update(ref(db, `notes/${currentUser.uid}/${editingNoteId}`), updates);
+      const updates = {};
+      updates[`notes/${currentUser.uid}/${editingNoteId}/title`] = newTitle;
+      updates[`notes/${currentUser.uid}/${editingNoteId}/category`] = newCategory;
+      updates[`notes/${currentUser.uid}/${editingNoteId}/description`] = newDesc;
+      updates[`notes/${currentUser.uid}/${editingNoteId}/isPublic`] = newIsPublic;
+      updates[`notes/${currentUser.uid}/${editingNoteId}/updatedAt`] = now;
+      updates[`notes/${currentUser.uid}/${editingNoteId}/authorId`] = currentUser.uid;
+      updates[`notes/${currentUser.uid}/${editingNoteId}/authorName`] = authorName;
+
+      if (newIsPublic) {
+        updates[`publicNotes/${editingNoteId}`] = {
+          title: newTitle,
+          description: newDesc,
+          category: newCategory,
+          createdAt: existing.createdAt || now,
+          updatedAt: now,
+          authorId: currentUser.uid,
+          authorName
+        };
+      } else if (existing.isPublic || publicNotes.some(p => p.id === editingNoteId)) {
+        updates[`publicNotes/${editingNoteId}`] = null;
+      }
+
+      await update(ref(db), updates);
       closeEditModal();
-      showToast('Note updated');
-      // Keep the existing AI response when editing; do not regenerate it automatically.
-    } catch(e) { document.getElementById('edit-error').textContent=e.message; document.getElementById('edit-error').classList.add('visible'); }
+      showToast('Note updated ✓');
+      if (!newIsPublic && detailSource === 'public') closeNoteDetail();
+    } catch (e) {
+      console.error('Could not save edit:', e);
+      setError('edit-error', isPermissionDenied(e)
+        ? 'Permission denied updating publicNotes. Please check Firebase Database rules.'
+        : (e?.message || 'Could not update note.'));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Changes';
+    }
   };
+
   window.closeEditModal = () => {
     editingNoteId = null;
+    setError('edit-error', '');
     document.getElementById('edit-modal').classList.remove('open');
   };
-  
+
+  // Backdrop & Escape key handlers
+  document.getElementById('detail-overlay').addEventListener('click', e => {
+    if (e.target.id === 'detail-overlay') closeNoteDetail();
+  });
+  document.getElementById('edit-modal').addEventListener('click', e => {
+    if (e.target.id === 'edit-modal') closeEditModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('edit-modal').classList.contains('open')) closeEditModal();
+    else if (document.getElementById('detail-overlay').classList.contains('open')) closeNoteDetail();
+  });
 </script>
 </body>
 </html>
