@@ -105,18 +105,25 @@ module.exports = async function handler(req, res) {
   }
 
   let note = null;
+  let comments = [];
   let upstreamStatus = 200;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
 
   try {
-    const response = await fetch(`${DB_BASE}/publicNotes/${encodeURIComponent(id)}.json`, {
-      signal: controller.signal,
-      headers: { Accept: "application/json" }
-    });
-    upstreamStatus = response.status;
+    const [noteResp, commentsResp] = await Promise.all([
+      fetch(`${DB_BASE}/publicNotes/${encodeURIComponent(id)}.json`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      }),
+      fetch(`${DB_BASE}/publicComments/${encodeURIComponent(id)}.json`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      }).catch(() => null)
+    ]);
+    upstreamStatus = noteResp.status;
 
-    if (response.status === 401 || response.status === 403) {
+    if (noteResp.status === 401 || noteResp.status === 403) {
       res.setHeader("Cache-Control", "no-store");
       return res.status(503).send(renderStatusPage({
         status: 503,
@@ -126,11 +133,20 @@ module.exports = async function handler(req, res) {
       }));
     }
 
-    if (!response.ok) {
-      throw new Error(`Firebase responded with HTTP ${response.status}`);
+    if (!noteResp.ok) {
+      throw new Error(`Firebase responded with HTTP ${noteResp.status}`);
     }
 
-    note = await response.json();
+    note = await noteResp.json();
+
+    if (commentsResp && commentsResp.ok) {
+      const rawComments = await commentsResp.json();
+      if (rawComments && typeof rawComments === "object") {
+        comments = Object.values(rawComments)
+          .filter(c => c && typeof c === "object" && typeof c.text === "string" && c.text.trim())
+          .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      }
+    }
   } catch (err) {
     console.error("Error fetching public note:", id, upstreamStatus, err);
     res.setHeader("Cache-Control", "no-store");
@@ -194,8 +210,34 @@ module.exports = async function handler(req, res) {
       "@type": "WebPage",
       "@id": pageUrl
     },
-    url: pageUrl
+    url: pageUrl,
+    commentCount: comments.length,
+    ...(comments.length ? {
+      comment: comments.slice(-20).map(c => ({
+        "@type": "Comment",
+        text: String(c.text || "").slice(0, 1000),
+        dateCreated: new Date(Number(c.createdAt || updatedTs)).toISOString(),
+        author: {
+          "@type": "Person",
+          name: String(c.authorName || "Anonymous")
+        }
+      }))
+    } : {})
   };
+
+  const commentsHtml = comments.length
+    ? comments.map(c => {
+        const cAuthor = String(c.authorName || "Anonymous").trim() || "Anonymous";
+        const cDate = formatDisplayDate(c.createdAt);
+        return `<div class="comment-item">
+          <div class="comment-meta">
+            <span class="comment-author">${esc(cAuthor)}</span>
+            ${cDate ? `<time class="comment-date" datetime="${esc(new Date(Number(c.createdAt)).toISOString())}">${esc(cDate)}</time>` : ""}
+          </div>
+          <div class="comment-text">${esc(c.text)}</div>
+        </div>`;
+      }).join("")
+    : `<p class="comments-empty">No comments yet. Be the first to join the discussion.</p>`;
 
   res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
   return res.status(200).send(`<!DOCTYPE html>
@@ -273,6 +315,16 @@ module.exports = async function handler(req, res) {
     .content{font-size:1.02rem;line-height:1.82;white-space:pre-wrap;word-break:break-word;min-height:4rem}
     .empty-note{color:var(--muted);font-style:italic}
     .share-bar{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--border)}
+    .comments{margin-top:1.5rem;padding-top:1.35rem;border-top:1px solid var(--border)}
+    .comments h2{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:.85rem;display:flex;align-items:center;gap:.45rem}
+    .count-pill{font-family:'DM Mono',monospace;font-size:.72rem;background:var(--paper2);border:1px solid var(--border);border-radius:999px;padding:.08rem .5rem;color:var(--muted)}
+    .comment-item{background:var(--paper);border:1px solid var(--border);border-radius:10px;padding:.75rem .9rem;margin-bottom:.6rem}
+    .comment-meta{display:flex;align-items:center;gap:.45rem;margin-bottom:.25rem;font-size:.78rem;color:var(--muted)}
+    .comment-author{font-weight:600;color:var(--ink)}
+    .comment-date{font-family:'DM Mono',monospace;font-size:.72rem}
+    .comment-text{font-size:.94rem;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+    .comments-empty{font-size:.88rem;color:var(--muted);margin-bottom:.85rem}
+    .comment-cta{margin-top:.85rem}
     .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.58rem 1rem;border-radius:6px;font-family:inherit;font-size:.88rem;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--paper);color:var(--ink);text-decoration:none;transition:all .15s}
     .btn:hover{background:var(--paper2)}
     .btn-primary{background:var(--btn);color:var(--btn-text);border-color:transparent;margin-left:auto}
@@ -318,6 +370,13 @@ module.exports = async function handler(req, res) {
         <button class="btn" type="button" id="share-btn">Share</button>
         <a class="btn btn-primary" href="/">Write your own note</a>
       </div>
+      <section class="comments" aria-label="Comments">
+        <h2>Comments <span class="count-pill">${comments.length}</span></h2>
+        ${commentsHtml}
+        <div class="comment-cta">
+          <a class="btn" href="/?tab=public&amp;note=${esc(encodeURIComponent(id))}">Add a comment on Notebook</a>
+        </div>
+      </section>
     </article>
     <footer>
       Shared on <a href="/">Notebook</a> — a free public notes &amp; thought sharing platform.

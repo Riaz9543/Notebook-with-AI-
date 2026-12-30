@@ -263,6 +263,25 @@
     .detail-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.7rem}
     .detail-divider{height:1px;background:var(--border);margin-bottom:1.1rem}
     .detail-desc{font-size:.95rem;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+    .comments-section{margin-top:1.35rem;padding-top:1.1rem;border-top:1px solid var(--border)}
+    .comments-header{display:flex;align-items:center;gap:.45rem;margin-bottom:.75rem}
+    .comments-header h3{font-family:'Playfair Display',serif;font-size:1.05rem}
+    .comments-list{display:flex;flex-direction:column;gap:.6rem;margin-bottom:.85rem}
+    .comment-item{background:var(--paper);border:1px solid var(--border);border-radius:10px;padding:.65rem .8rem}
+    .comment-meta{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-bottom:.25rem;font-size:.76rem;color:var(--muted)}
+    .comment-author{font-weight:600;color:var(--ink)}
+    .comment-date{font-family:'DM Mono',monospace;font-size:.7rem}
+    .comment-del-btn{margin-left:auto;border:0;background:none;color:var(--danger);font-size:.74rem;cursor:pointer;padding:.1rem .35rem;border-radius:4px}
+    .comment-del-btn:hover{background:var(--danger-bg)}
+    .comment-text{font-size:.88rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+    .comments-empty{font-size:.84rem;color:var(--muted);padding:.4rem 0}
+    .comment-form{display:flex;flex-direction:column;gap:.5rem}
+    .comment-form textarea{min-height:72px;font-size:.9rem;padding:.6rem .75rem;resize:vertical}
+    .comment-form-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+    .comment-char-hint{font-size:.74rem;color:var(--muted);font-family:'DM Mono',monospace}
+    .comment-form .btn{width:auto;padding:.48rem .95rem;font-size:.85rem}
+    .comment-signin-prompt{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.65rem .85rem;border-radius:8px;background:var(--paper2);border:1px solid var(--border);font-size:.84rem;color:var(--muted)}
+    .comment-signin-prompt .btn{width:auto;padding:.38rem .8rem;font-size:.82rem}
     .detail-footer{flex-shrink:0;border-top:1px solid var(--border);padding:.85rem 1.25rem calc(1rem + env(safe-area-inset-bottom));background:var(--card)}
     .ai-section-label{font-size:.8rem;color:var(--muted);margin-bottom:.45rem}
     .ai-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
@@ -536,6 +555,25 @@
       </div>
       <div class="detail-divider"></div>
       <div class="detail-desc" id="detail-desc"></div>
+      <section class="comments-section" id="detail-comments-section" style="display:none" aria-label="Comments">
+        <div class="comments-header">
+          <h3>Comments</h3>
+          <span class="tab-count" id="detail-comments-count">0</span>
+        </div>
+        <div class="comments-list" id="detail-comments-list"></div>
+        <div class="error-msg" id="comment-error"></div>
+        <div class="comment-form" id="comment-form">
+          <textarea id="comment-input" maxlength="1000" placeholder="Write a comment..."></textarea>
+          <div class="comment-form-footer">
+            <span class="comment-char-hint" id="comment-char-count">0 / 1000</span>
+            <button class="btn btn-public" type="button" id="btn-post-comment">Post Comment</button>
+          </div>
+        </div>
+        <div class="comment-signin-prompt" id="comment-signin-prompt" style="display:none">
+          <span>Sign in with your account to comment on this note.</span>
+          <button class="btn btn-primary" type="button" id="btn-comment-signin">Sign In</button>
+        </div>
+      </section>
     </div>
     <div class="detail-footer">
       <div class="share-row" id="detail-share-row" style="display:none">
@@ -618,7 +656,15 @@
   let detailNoteId = null;
   let detailSource = null; // 'mine' | 'public'
   let notesListener = null;
+  let commentsListener = null;
+  let activeCommentsNoteId = null;
+  let currentComments = [];
   let publicNotesErrorShown = false;
+  let pendingOpenNoteId = null;
+  try {
+    const nid = new URLSearchParams(location.search).get('note');
+    if (nid && /^[A-Za-z0-9_-]{1,128}$/.test(nid)) pendingOpenNoteId = nid;
+  } catch (e) {}
 
   const AI_PROVIDERS = [
     { id:'chatgpt',    name:'ChatGPT',    url:'https://chatgpt.com/?q=' },
@@ -707,6 +753,14 @@
       if (updated) refreshOpenDetail(updated);
       else closeNoteDetail();
     }
+    if (pendingOpenNoteId) {
+      const target = publicNotes.find(n => n.id === pendingOpenNoteId);
+      if (target) {
+        const toOpen = pendingOpenNoteId;
+        pendingOpenNoteId = null;
+        openNoteDetail(toOpen, 'public');
+      }
+    }
   }, err => {
     publicNotesLoaded = true;
     console.error('Could not load public notes:', err);
@@ -745,6 +799,10 @@
       currentUser = user;
       showApp(user);
       subscribeNotes(user.uid);
+      if (detailNoteId) {
+        const current = findDetailNote();
+        if (current) refreshOpenDetail(current);
+      }
     } else {
       currentUser = null;
       if (notesListener) { notesListener(); notesListener = null; }
@@ -983,6 +1041,164 @@
     }
   };
 
+  function formatCommentDate(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(ts).toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function detachCommentsListener() {
+    if (commentsListener) {
+      commentsListener();
+      commentsListener = null;
+    }
+    activeCommentsNoteId = null;
+    currentComments = [];
+  }
+
+  function renderComments(comments, note) {
+    const listEl = document.getElementById('detail-comments-list');
+    const countEl = document.getElementById('detail-comments-count');
+    if (countEl) countEl.textContent = String(comments.length);
+    if (!comments.length) {
+      listEl.innerHTML = `<div class="comments-empty">No comments yet. Be the first to share your thought!</div>`;
+      return;
+    }
+    const noteOwner = isNoteOwner(note);
+    listEl.innerHTML = comments.map(c => {
+      const isMine = currentUser && c.authorId === currentUser.uid;
+      const canDelete = Boolean(isMine || noteOwner);
+      const author = isMine ? 'You' : (c.authorName || 'Anonymous');
+      return `<div class="comment-item">
+        <div class="comment-meta">
+          <span class="comment-author">${esc(author)}</span>
+          ${c.createdAt ? `<span class="comment-date">${esc(formatCommentDate(c.createdAt))}</span>` : ''}
+          ${canDelete ? `<button class="comment-del-btn" type="button" data-comment-id="${esc(c.id)}">Delete</button>` : ''}
+        </div>
+        <div class="comment-text">${esc(c.text || '')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function syncCommentsAuthUI() {
+    const form = document.getElementById('comment-form');
+    const prompt = document.getElementById('comment-signin-prompt');
+    if (currentUser) {
+      form.style.display = 'flex';
+      prompt.style.display = 'none';
+    } else {
+      form.style.display = 'none';
+      prompt.style.display = 'flex';
+    }
+  }
+
+  function attachCommentsListener(noteId, note) {
+    if (activeCommentsNoteId === noteId && commentsListener) {
+      renderComments(currentComments, note);
+      return;
+    }
+    detachCommentsListener();
+    activeCommentsNoteId = noteId;
+    const listEl = document.getElementById('detail-comments-list');
+    listEl.innerHTML = `<div class="comments-empty">Loading comments…</div>`;
+    document.getElementById('detail-comments-count').textContent = '…';
+    setError('comment-error', '');
+    commentsListener = onValue(ref(db, `publicComments/${noteId}`), snap => {
+      const d = snap.val() || {};
+      currentComments = Object.entries(d)
+        .map(([id, c]) => ({ id, ...c }))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const latestNote = findDetailNote() || note;
+      renderComments(currentComments, latestNote);
+    }, err => {
+      console.error('Could not load comments:', err);
+      document.getElementById('detail-comments-count').textContent = '!';
+      listEl.innerHTML = isPermissionDenied(err)
+        ? `<div class="comments-empty">Comments require Firebase rules for <code>publicComments</code>.</div>`
+        : `<div class="comments-empty">Could not load comments right now.</div>`;
+    });
+  }
+
+  document.getElementById('detail-comments-list').addEventListener('click', async e => {
+    const btn = e.target.closest('.comment-del-btn[data-comment-id]');
+    if (!btn || !currentUser || !activeCommentsNoteId) return;
+    const commentId = btn.dataset.commentId;
+    if (!confirm('Delete this comment?')) return;
+    btn.disabled = true;
+    try {
+      await remove(ref(db, `publicComments/${activeCommentsNoteId}/${commentId}`));
+      showToast('Comment deleted');
+    } catch (err) {
+      console.error('Could not delete comment:', err);
+      showToast(isPermissionDenied(err) ? 'Permission denied deleting comment.' : 'Could not delete comment.');
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('comment-input').addEventListener('input', e => {
+    document.getElementById('comment-char-count').textContent = `${e.target.value.length} / 1000`;
+  });
+
+  document.getElementById('comment-input').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      postComment();
+    }
+  });
+
+  document.getElementById('btn-comment-signin').addEventListener('click', () => {
+    closeNoteDetail();
+    if (!currentUser) switchGuestTab('signin');
+  });
+
+  window.postComment = async function() {
+    setError('comment-error', '');
+    if (!currentUser) {
+      setError('comment-error', 'Please sign in to post a comment.');
+      return;
+    }
+    const note = findDetailNote();
+    if (!note || !note.isPublic) return;
+    const input = document.getElementById('comment-input');
+    const text = input.value.trim();
+    if (!text) {
+      setError('comment-error', 'Write something before posting.');
+      return;
+    }
+    if (text.length > 1000) {
+      setError('comment-error', 'Comments must be 1000 characters or fewer.');
+      return;
+    }
+    const btn = document.getElementById('btn-post-comment');
+    btn.disabled = true;
+    btn.textContent = 'Posting…';
+    try {
+      const commentRef = push(ref(db, `publicComments/${note.id}`));
+      await set(commentRef, {
+        text,
+        authorId: currentUser.uid,
+        authorName: getAuthorName(currentUser),
+        createdAt: Date.now()
+      });
+      input.value = '';
+      document.getElementById('comment-char-count').textContent = '0 / 1000';
+      showToast('Comment posted ✓');
+    } catch (err) {
+      console.error('Could not post comment:', err);
+      setError('comment-error', isPermissionDenied(err)
+        ? 'Permission denied. Update Firebase rules for publicComments.'
+        : (err?.message || 'Could not post comment.'));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Post Comment';
+    }
+  };
+
+  document.getElementById('btn-post-comment').addEventListener('click', () => postComment());
+
   function refreshOpenDetail(note) {
     const owner = isNoteOwner(note);
     const localNote = owner ? allNotes.find(n => n.id === note.id) : null;
@@ -1012,14 +1228,20 @@
     const authorEl = document.getElementById('detail-author');
     const shareRow = document.getElementById('detail-share-row');
     const openPageLink = document.getElementById('detail-open-page');
+    const commentsSection = document.getElementById('detail-comments-section');
     if (merged.isPublic) {
       authorEl.textContent = owner ? 'By You' : `By ${merged.authorName || 'Anonymous'}`;
       authorEl.style.display = '';
       if (shareRow) shareRow.style.display = 'flex';
       if (openPageLink) openPageLink.href = `/note/${encodeURIComponent(merged.id)}`;
+      if (commentsSection) commentsSection.style.display = 'block';
+      syncCommentsAuthUI();
+      attachCommentsListener(merged.id, merged);
     } else {
       authorEl.style.display = 'none';
       if (shareRow) shareRow.style.display = 'none';
+      if (commentsSection) commentsSection.style.display = 'none';
+      detachCommentsListener();
     }
 
     const ownerActions = document.getElementById('detail-owner-actions');
@@ -1059,6 +1281,10 @@
   window.closeNoteDetail = () => {
     detailNoteId = null;
     detailSource = null;
+    detachCommentsListener();
+    setError('comment-error', '');
+    document.getElementById('comment-input').value = '';
+    document.getElementById('comment-char-count').textContent = '0 / 1000';
     document.getElementById('detail-overlay').classList.remove('open');
   };
 
