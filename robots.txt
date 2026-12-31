@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /?tab=my
 
 Sitemap: https://notebook-with-ai.vercel.app/sitemap.xml
